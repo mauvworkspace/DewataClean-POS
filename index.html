@@ -68,6 +68,7 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
 .empty{color:var(--mute);text-align:center;padding:22px 0}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%;display:none;z-index:5}
 .hint{font-size:13px;color:var(--mute);margin-top:8px}
+.auto{background:var(--pale);border-radius:10px;padding:11px 12px;font-size:15px;color:var(--ink);line-height:1.4}
 .ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:10px 0 0}
 .ck input{width:auto}
 </style>
@@ -119,8 +120,11 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
     <input id="lc" maxlength="200" autocomplete="off" placeholder="Link Google Maps atau alamat">
     <label>Waktu Pickup (jam 24)</label>
     <div class="g2"><select id="puh" aria-label="Jam pickup"></select><select id="pum" aria-label="Menit pickup"></select></div>
-    <label>Estimasi Selesai (opsional, jam 24)</label>
-    <div class="g2"><select id="rdh" aria-label="Jam estimasi selesai"></select><select id="rdm" aria-label="Menit estimasi selesai"></select></div>
+    <label>Estimasi Selesai</label>
+    <div class="auto" id="rda"></div>
+    <div id="rdw" hidden>
+      <div class="g2" style="margin-top:8px"><select id="rdh" aria-label="Jam estimasi selesai"></select><select id="rdm" aria-label="Menit estimasi selesai"></select></div>
+    </div>
     <label class="ck" id="wbl" hidden><input type="checkbox" id="wb"> Jam di atas sudah waktu Bali (WITA), jangan dikonversi</label>
     <div class="hint" id="tzn"></div>
     <div class="total"><span>Total</span><strong id="tot">Rp 0</strong></div>
@@ -167,7 +171,7 @@ const PK={
  e3:{n:'Ultra Express 3-Hour',h:3,p:50000,m:2.2,u:'kg',s:'Selesai 3 jam',e:'3 hours'},
  f6:{n:'Express 6-Hour',h:6,p:40000,m:3,u:'kg',s:'Selesai 6 jam',e:'6 hours'},
  r12:{n:'Express 12-Hour',h:12,p:30000,m:3.9,u:'kg',s:'Selesai 12 jam',e:'12 hours'},
- sp:{n:'Shoe Service',h:12,p:60000,m:1,u:'pasang',s:'Selesai 6–12 jam',e:'6–12 hours'}
+ sp:{n:'Shoe Service',h:12,p:60000,m:1,u:'pasang',s:'Selesai 6–12 jam',e:'6–12 hours',rg:[6,12]}
 };
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
@@ -182,7 +186,15 @@ const fdR=t=>{const d=new Date(t+288e5);return z2(d.getUTCDate())+' '+MONI[d.get
 const rpE=n=>'Rp '+Math.round(n).toLocaleString('en-US');
 const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):'kg';
 const payE={Tunai:'Cash',QRIS:'QRIS',Transfer:'Bank transfer'};
-const waMsgE=o=>'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)')+'. Estimated ready: '+fdE(o.t+PK[o.pk].h*3600000)+'. Thank you!';
+const addMin=(t,min)=>{const a=t.split(':').map(Number),v=((a[0]*60+a[1]+min)%1440+1440)%1440;return z2(Math.floor(v/60))+':'+z2(v%60)};
+// Waktu selesai sebenarnya (ms): dari jam pickup + estimasi; tanpa itu, dari jam order + durasi paket
+const readyAt=o=>{
+ if(!(o.pu&&o.rd))return o.t+PK[o.pk].h*3600000;
+ const od=new Date(o.t+288e5),oc=z2(od.getUTCHours())+':'+z2(od.getUTCMinutes());
+ const sh=(o.pu<oc?1:0)+(o.rd<o.pu?1:0),a=o.rd.split(':').map(Number);
+ return Date.UTC(od.getUTCFullYear(),od.getUTCMonth(),od.getUTCDate()+sh,a[0],a[1])-288e5;
+};
+const waMsgE=o=>'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)')+'. Estimated ready: '+fdE(readyAt(o))+'. Thank you!';
 function buildReport(o){
  const P=PK[o.pk],L=['\u{1F3F7}\uFE0F '+o.no,'\u{1F4C5} '+fdR(o.t),'\u{1F464} '+o.name];
  if(o.phone)L.push('\u{1F4F1} '+o.phone);
@@ -276,7 +288,7 @@ $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
 
 function drawPk(){
  $('pk').innerHTML=Object.entries(PK).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' kg':''}</span></button>`).join('');
- $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah (pasang)';drawPk();calc()});
+ $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah (pasang)';drawPk();calc();rdUi()});
 }
 function calc(){$('tot').textContent=rp((+$('qty').value||0)*(+$('pr').value||0))}
 $('qty').oninput=calc;$('pr').oninput=calc;
@@ -291,6 +303,14 @@ function getT(h,m){
  const t=((+$(h).value*60+(+$(m).value||0)+480-zoff())%1440+1440)%1440;
  return z2(Math.floor(t/60))+':'+z2(t%60);
 }
+function rdUi(){
+ const P=PK[cur],pu=getT('puh','pum');
+ $('rdw').hidden=!P.rg;
+ if(!P.rg){$('rdh').value='';$('rdm').value=''}
+ $('rda').textContent=P.rg
+  ?'Sepatu: estimasi '+P.rg[0]+'\u2013'+P.rg[1]+' jam setelah pickup.'+(pu?' Rentang: '+addMin(pu,P.rg[0]*60)+' \u2013 '+addMin(pu,P.rg[1]*60)+' WITA.':'')+' Pilih jam estimasi di bawah (opsional).'
+  :(pu?addMin(pu,P.h*60)+' WITA ('+P.h+' jam setelah pickup)':'Otomatis '+P.h+' jam setelah jam pickup');
+}
 function tzHint(){
  const o=zoff(),zn=zname(o),a=getT('puh','pum'),b=getT('rdh','rdm');
  let s='Zona waktu HP: '+zname(devOff())+'. '+(o===480?'Jam diisi sebagai waktu Bali (WITA), tidak dikonversi.':'Jam yang diisi dikonversi otomatis ke WITA (Bali).');
@@ -298,7 +318,7 @@ function tzHint(){
   if(a)s+=' Pickup '+$('puh').value+':'+($('pum').value||'00')+' '+zn+' = '+a+' WITA.';
   if(b)s+=' Selesai '+$('rdh').value+':'+($('rdm').value||'00')+' '+zn+' = '+b+' WITA.';
  }
- $('tzn').textContent=s;
+ $('tzn').textContent=s;rdUi();
 }
 (function(){
  const hs=['<option value="">Jam</option>'],ms=['<option value="">Menit</option>'];
@@ -319,7 +339,7 @@ $('save').onclick=async()=>{
  const name=$('nm').value.trim(),qty=+$('qty').value,price=+$('pr').value;
  if(!name){toast('Isi nama pelanggan dulu');$('nm').focus();return}
  if(!(qty>=PK[cur].m)){toast('Minimal order '+PK[cur].m+' '+PK[cur].u);return}
- const pu=getT('puh','pum'),rd=getT('rdh','rdm');
+ const pu=getT('puh','pum'),rd=PK[cur].rg?getT('rdh','rdm'):(pu?addMin(pu,PK[cur].h*60):'');
  if(!pu){toast('Isi jam pickup dulu');$('puh').focus();return}
  const now=Date.now(),d=new Date(now+288e5),z=n=>String(n).padStart(2,'0'),ds=String(d.getUTCFullYear()).slice(2)+z(d.getUTCMonth()+1)+z(d.getUTCDate());
  const n=orders.reduce((m,o)=>o.no.startsWith('DCL-'+ds+'-')?Math.max(m,+o.no.slice(-3)||0):m,0)+1;
@@ -370,7 +390,7 @@ function draw(o){
  if(o.pu){row('Pick-up Time',o.pu,y,1);y+=38}
  if(o.rd){row('Ready At',o.rd,y,1);y+=38}
  row('Estimated ready in '+P.e,'',y);y+=36;
- x.fillStyle='#3b2f63';x.font='bold 24px sans-serif';x.textAlign='left';x.fillText(fdE(o.t+P.h*3600000),L,y);y+=60;
+ x.fillStyle='#3b2f63';x.font='bold 24px sans-serif';x.textAlign='left';x.fillText(fdE(readyAt(o)),L,y);y+=60;
  x.fillStyle='#6b6485';x.font='18px sans-serif';x.textAlign='center';
  x.fillText('Keep this receipt for laundry pick-up.',W/2,y);x.fillText('Thank you for washing at Dewata Clean Laundry!',W/2,y+28);
  const Hn=Math.ceil(y+28+46),img=x.getImageData(0,0,W,Hn);c.height=Hn;x.putImageData(img,0,0);
