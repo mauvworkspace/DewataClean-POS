@@ -71,6 +71,11 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
 .auto{background:var(--pale);border-radius:10px;padding:11px 12px;font-size:15px;color:var(--ink);line-height:1.4}
 .ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:10px 0 0}
 .ck input{width:auto}
+#cf{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#cf.on{display:flex}
+#cf .bx{background:var(--card);border-radius:22px;padding:22px;max-width:360px;width:100%;box-shadow:0 12px 40px #3b2f6366}
+#cf h3{margin:0 0 6px;font:700 20px Outfit,system-ui,sans-serif;color:var(--pri)}
+#cf p{margin:0;color:var(--ink);line-height:1.5}
 #ewi{white-space:pre-line}
 #ewn{color:var(--warn);font-weight:600;font-size:14px;margin-top:8px;white-space:pre-line}
 </style>
@@ -136,11 +141,10 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
   <div class="card" id="rcw" hidden>
     <canvas id="rc"></canvas>
     <div class="row">
+      <button class="btn" id="wa">Kirim WhatsApp + Foto Nota</button>
       <button class="btn sec" id="jpg">Simpan nota JPEG</button>
-      <button class="btn line" id="wa">Kirim WhatsApp + Foto Nota</button>
-      <button class="btn" id="wa2">Kirim WhatsApp ke Pelanggan (Teks)</button>
+      <button class="btn line" id="rp">Jadikan Laporan Teks</button>
       <button class="btn line" id="ew">Edit Timbangan</button>
-      <button class="btn sec" id="rp">Jadikan Laporan Teks</button>
     </div>
     <div id="rpw" hidden>
       <textarea id="rpt" rows="11" spellcheck="false"></textarea>
@@ -177,6 +181,10 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
   </div>
 </section>
 </main>
+<div id="cf" role="dialog" aria-modal="true" aria-labelledby="cft"><div class="bx">
+  <h3 id="cft">Tandai Lunas?</h3><p id="cfm"></p>
+  <div class="row"><button class="btn" id="cfy">Ya, Lunasi</button><button class="btn line" id="cfn">Tidak</button></div>
+</div></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -464,15 +472,6 @@ $('wa').onclick=()=>{
  $('rc').toBlob(b=>{save(fn,b);toast('Foto nota diunduh, lampirkan di chat WhatsApp')},'image/jpeg',.92);
 };
 
-$('wa2').onclick=()=>{
- if(!last)return;
- let p=(last.phone||'').replace(/\D/g,'');
- if(!p){toast('Nomor WhatsApp pelanggan belum diisi');return}
- if(p[0]==='0')p='62'+p.slice(1);else if(p[0]==='8')p='62'+p;
- const m=encodeURIComponent(waMsgE(last));
- window.open('https://wa.me/'+p+'?text='+m,'_blank');
-};
-
 $('rp').onclick=async()=>{
  if(!last)return;
  const t=buildReport(last);
@@ -530,6 +529,17 @@ $('ews').onclick=()=>{
  sync();
 };
 
+// Popup konfirmasi sebelum menandai lunas (mencegah kepencet)
+function askLunas(o,yes){
+ const c=$('cf'),close=()=>{c.classList.remove('on');document.removeEventListener('keydown',kd)};
+ const kd=ev=>{if(ev.key==='Escape')close()};
+ $('cfm').textContent=o.no+' atas nama '+o.name+', total '+rp(o.total)+'. Tandai sudah dibayar lunas?';
+ $('cfy').onclick=()=>{close();yes()};
+ $('cfn').onclick=close;
+ c.onclick=ev=>{if(ev.target===c)close()};
+ document.addEventListener('keydown',kd);
+ c.classList.add('on');$('cfn').focus();
+}
 function render(){
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
  let a=0,b=0,c=0;
@@ -538,7 +548,10 @@ function render(){
  $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${o.qty} ${PK[o.pk].u}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas':'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
- $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{const o=orders[+e.dataset.l];o.paid=true;o.s=0;persist();render();setSt();toast('Ditandai lunas');sync()});
+ $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
+  const o=orders[+e.dataset.l];
+  askLunas(o,()=>{o.paid=true;o.s=0;persist();render();setSt();toast('Ditandai lunas');sync()});
+ });
 }
 $('xl').onclick=()=>{
  if(!orders.length){toast('Belum ada data untuk diekspor');return}
