@@ -28,6 +28,13 @@ header h1{font-size:22px;line-height:1.15}
 header p{color:var(--mute);opacity:1}
 #lg h2{margin:0 0 4px;font:700 26px Outfit,system-ui,sans-serif;color:var(--pri)}
 #lg p{margin:0 0 6px;color:var(--mute);font-size:14px}
+#lg .pw{position:relative}
+#lg .pw input{padding-right:46px}
+#eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:var(--mute);cursor:pointer;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0}
+#eye svg{width:22px;height:22px}
+#eye .off{display:none}
+#eye[aria-pressed="true"] .on{display:none}
+#eye[aria-pressed="true"] .off{display:block}
 #lerr{color:var(--warn);font-size:14px;font-weight:600;min-height:20px;margin-top:10px}
 header h1{margin:0;font:700 24px Outfit,system-ui,sans-serif}
 header p{margin:2px 0 0;opacity:.85;font-size:14px}
@@ -88,7 +95,11 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
     <label for="lu">Username</label>
     <input id="lu" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label for="lp">Password</label>
-    <input id="lp" name="password" type="password" autocomplete="current-password" required>
+    <div class="pw"><input id="lp" name="password" type="password" autocomplete="current-password" required>
+    <button type="button" id="eye" aria-label="Tampilkan password" aria-pressed="false">
+      <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a19.9 19.9 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+    </button></div>
     <div id="lerr" role="alert"></div>
     <button class="btn" type="submit" id="lb">Masuk</button>
   </form>
@@ -253,8 +264,10 @@ async function api(action,extra,ms){
  if(!/^https:\/\//.test(API))throw new Error('config');
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||15000);
  try{
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},cred||{},extra||{})),signal:ctl.signal});
-  return await r.json();
+  let r;
+  try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},cred||{},extra||{})),signal:ctl.signal})}
+  catch(e){throw new Error(e&&e.name==='AbortError'?'timeout':navigator.onLine===false?'offline':'network')}
+  try{return await r.json()}catch(e){throw new Error('badresp')}
  }finally{clearTimeout(tm)}
 }
 const clean=o=>({t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||''});
@@ -264,9 +277,9 @@ function setSt(off){
 }
 function lock(msg){
  cred=null;try{sessionStorage.removeItem('dcl-cred')}catch(e){}
- document.body.classList.add('locked');$('rcw').hidden=true;last=null;$('lp').value='';$('lerr').textContent=msg||'';$('lu').focus();
+ document.body.classList.add('locked');$('rcw').hidden=true;last=null;$('lp').value='';hidePw();$('lerr').textContent=msg||'';$('lu').focus();
 }
-function unlock(){document.body.classList.remove('locked');$('lp').value='';$('lerr').textContent='';tab(1)}
+function unlock(){document.body.classList.remove('locked');$('lp').value='';hidePw();$('lerr').textContent='';tab(1)}
 async function sync(){
  if(!cred)return;
  if(syncing){again=true;return}
@@ -305,11 +318,27 @@ $('lf').onsubmit=async e=>{
  try{
   const r=await api('login',{u,p});
   if(r.ok){cred={u,p};try{sessionStorage.setItem('dcl-cred',JSON.stringify(cred))}catch(x){}unlock();sync()}
+  else if(r.error==='server')err.textContent='Server mengalami error'+(r.detail?' ('+r.detail+')':'')+'. Coba lagi sebentar lagi, atau hubungi pemilik.';
   else{$('lp').value='';$('lp').focus();err.textContent=r.error==='locked'?'Terlalu banyak percobaan salah. Coba lagi beberapa menit lagi.':'Username atau password salah.'}
  }catch(x){
-  err.textContent=x&&x.message==='config'?'Alamat server (API) belum diisi di index.html.':'Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.';
+  const m=x&&x.message;
+  err.textContent=({
+   config:'Alamat server (API) belum diisi di index.html.',
+   offline:'Perangkat sedang offline. Nyalakan Wi-Fi atau data seluler, lalu coba lagi.',
+   timeout:'Server terlalu lama membalas (lebih dari 15 detik). Sinyal mungkin lemah, coba lagi.',
+   network:'Koneksi ke server terputus atau diblokir. Coba pindah Wi-Fi ke data seluler (atau sebaliknya), atau matikan pemblokir iklan dan anti-tracking di browser.',
+   badresp:'Balasan server tidak valid. Muat ulang halaman (Ctrl+F5). Kalau masih sama, hubungi pemilik: layanan Google mungkin sedang bermasalah atau batas pemakaian harian habis.'
+  })[m]||'Terjadi kesalahan tak terduga saat menghubungi server.';
  }finally{b.disabled=false;b.textContent='Masuk'}
 };
+$('eye').onclick=()=>{
+ const sh=$('lp').type==='password';
+ $('lp').type=sh?'text':'password';
+ $('eye').setAttribute('aria-pressed',sh);
+ $('eye').setAttribute('aria-label',sh?'Sembunyikan password':'Tampilkan password');
+ $('lp').focus();
+};
+const hidePw=()=>{$('lp').type='password';$('eye').setAttribute('aria-pressed','false');$('eye').setAttribute('aria-label','Tampilkan password')};
 $('out').onclick=()=>lock();
 addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
