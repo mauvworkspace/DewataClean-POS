@@ -71,6 +71,8 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
 .auto{background:var(--pale);border-radius:10px;padding:11px 12px;font-size:15px;color:var(--ink);line-height:1.4}
 .ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:10px 0 0}
 .ck input{width:auto}
+#ewi{white-space:pre-line}
+#ewn{color:var(--warn);font-weight:600;font-size:14px;margin-top:8px;white-space:pre-line}
 </style>
 </head>
 <body class="locked">
@@ -137,6 +139,7 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
       <button class="btn sec" id="jpg">Simpan nota JPEG</button>
       <button class="btn line" id="wa">Kirim WhatsApp + Foto Nota</button>
       <button class="btn" id="wa2">Kirim WhatsApp ke Pelanggan (Teks)</button>
+      <button class="btn line" id="ew">Edit Timbangan</button>
       <button class="btn sec" id="rp">Jadikan Laporan Teks</button>
     </div>
     <div id="rpw" hidden>
@@ -144,6 +147,16 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
       <div class="row">
         <button class="btn line" id="rpc">Salin Teks</button>
         <button class="btn" id="rpwa">Kirim ke WhatsApp</button>
+      </div>
+    </div>
+    <div id="eww" hidden>
+      <label for="ewq" id="ewl">Berat hasil timbang (kg)</label>
+      <input id="ewq" type="number" min="0" step="0.1" inputmode="decimal">
+      <div class="auto" id="ewi" style="margin-top:10px"></div>
+      <div id="ewn"></div>
+      <div class="row">
+        <button class="btn" id="ews">Simpan Timbangan</button>
+        <button class="btn line" id="ewc">Batal</button>
       </div>
     </div>
   </div>
@@ -238,7 +251,7 @@ async function api(action,extra,ms){
 }
 const clean=o=>({t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||''});
 function setSt(off){
- const n=orders.filter(o=>o.s!==1).length;
+ const n=orders.filter(o=>o.s!==1||o.wq).length;
  $('sy').textContent=off?' \u00b7 Offline'+(n?', '+n+' menunggu kirim':''):n?' \u00b7 '+n+' menunggu kirim':' \u00b7 Tersinkron';
 }
 function lock(msg){
@@ -255,16 +268,24 @@ async function sync(){
    const r=await api('upsert',{order:clean(o)});
    if(!r.ok)throw r;
    Object.assign(o,r.order,{s:1});
+   if(o.wq){o.qty=o.wq;o.total=Math.round(o.wq*o.price)}
+  }
+  for(const o of orders.filter(x=>x.wq)){
+   const sq=o.wq,rw=await api('reweigh',{t:o.t,qty:sq});
+   if(!rw.ok)throw rw;
+   if(o.wq===sq){Object.assign(o,rw.order,{s:1});delete o.wq}
   }
   const r=await api('list');
   if(!r.ok)throw r;
   const ids=new Set(r.orders.map(o=>o.t));
   const pend=orders.filter(x=>x.s!==1&&!ids.has(x.t));
-  orders=r.orders.filter(o=>PK[o.pk]).map(o=>Object.assign(o,{s:1})).concat(pend).sort((a,b)=>b.t-a.t);
+  const wq=new Map(orders.filter(x=>x.wq).map(x=>[x.t,x.wq]));
+  orders=r.orders.filter(o=>PK[o.pk]).map(o=>{const w=wq.get(o.t);return Object.assign(o,{s:1},w?{wq:w,qty:w,total:Math.round(w*o.price)}:{})}).concat(pend).sort((a,b)=>b.t-a.t);
   persist();setSt();
   if(!$('p2').hidden)render();
  }catch(e){
   if(e&&(e.error==='auth'||e.error==='locked'))lock('Sesi login tidak valid. Silakan masuk lagi.');
+  else if(e&&e.error==='unknown_action'){setSt(true);toast('Apps Script belum diperbarui. Deploy versi baru dulu agar edit timbangan tersimpan.')}
   else setSt(true);
  }finally{syncing=false;if(again){again=false;sync()}}
 }
@@ -375,7 +396,7 @@ $('save').onclick=async()=>{
 };
 
 function showRc(o){
- last=o;$('rcw').hidden=false;$('rpw').hidden=true;draw(o);
+ last=o;$('rcw').hidden=false;$('rpw').hidden=true;$('eww').hidden=true;draw(o);
  $('rcw').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function draw(o){
@@ -462,13 +483,55 @@ $('rpc').onclick=async()=>{
 };
 $('rpwa').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent($('rpt').value),'_blank')};
 
+// ====== Edit timbangan: berat diubah, total otomatis = berat x harga satuan ======
+const ewOrder=()=>last&&(orders.find(x=>x.t===last.t)||last);
+const fmtQ=n=>String(Math.round(n*100)/100).replace('.',',');
+function ewCalc(){
+ const o=ewOrder();if(!o)return;
+ const P=PK[o.pk],q=Math.round((+$('ewq').value||0)*100)/100,nt=Math.round(q*o.price),d=nt-o.total;
+ $('ewi').textContent=
+  'Harga satuan: '+rp(o.price)+' / '+P.u+'\n'+
+  'Total lama: '+rp(o.total)+' ('+fmtQ(o.qty)+' '+P.u+')\n'+
+  'Total baru: '+(q>0?rp(nt)+' ('+fmtQ(q)+' '+P.u+')':'-')+
+  (q>0&&d?'\nSelisih: '+(d>0?'+':'-')+rp(Math.abs(d)):'');
+ let w='';
+ if(q>0&&q<P.m)w+='Di bawah minimum order ('+fmtQ(P.m)+' '+P.u+'). Total tetap dihitung sesuai hasil timbang.\n';
+ if(q>0&&d&&o.paid)w+='Order ini sudah Lunas. Selisih '+rp(Math.abs(d))+(d>0?' perlu ditagih ke pelanggan.':' perlu dikembalikan ke pelanggan.');
+ $('ewn').textContent=w.trim();
+}
+function openEw(){
+ const o=ewOrder();if(!o)return;
+ const P=PK[o.pk];
+ $('ewl').textContent=P.u==='kg'?'Berat hasil timbang (kg)':'Jumlah pasang (hasil hitung)';
+ $('ewq').step=P.u==='kg'?'0.1':'1';
+ $('ewq').value=o.qty;ewCalc();
+ $('rpw').hidden=true;$('eww').hidden=false;
+ $('eww').scrollIntoView({behavior:'smooth',block:'nearest'});$('ewq').focus();
+}
+$('ew').onclick=openEw;
+$('ewq').oninput=ewCalc;
+$('ewc').onclick=()=>{$('eww').hidden=true};
+$('ews').onclick=()=>{
+ const o=ewOrder();if(!o)return;
+ const q=Math.round((+$('ewq').value||0)*100)/100;
+ if(!(q>0)){toast('Isi berat dengan angka lebih dari 0');$('ewq').focus();return}
+ if(q===o.qty){$('eww').hidden=true;toast('Berat tidak berubah');return}
+ const od=o.total;
+ o.qty=q;o.total=Math.round(q*o.price);o.wq=q;
+ last=o;persist();setSt();draw(o);$('eww').hidden=true;$('rpw').hidden=true;
+ if(!$('p2').hidden)render();
+ toast('Timbangan disimpan: '+rp(od)+' menjadi '+rp(o.total));
+ sync();
+};
+
 function render(){
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
  let a=0,b=0,c=0;
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===td)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${o.qty} ${PK[o.pk].u}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas':'Belum'}</td><td><button data-n="${i}">Nota</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${o.qty} ${PK[o.pk].u}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas':'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
+ $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{const o=orders[+e.dataset.l];o.paid=true;o.s=0;persist();render();setSt();toast('Ditandai lunas');sync()});
 }
 $('xl').onclick=()=>{
