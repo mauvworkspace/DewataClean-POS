@@ -117,10 +117,6 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
       <div><label for="qty" id="ql">Berat (kg)</label><input id="qty" type="number" min="0" step="0.1" value="1" inputmode="decimal"></div>
       <div><label for="pr">Harga satuan (Rp)</label><input id="pr" type="number" min="0" step="500" inputmode="numeric"></div>
     </div>
-    <div class="g2">
-      <div><label for="pay">Pembayaran</label><select id="pay"><option>Tunai</option><option>QRIS</option><option>Transfer</option></select></div>
-      <div><label for="st">Status</label><select id="st"><option value="1">Lunas</option><option value="0">Bayar saat ambil</option></select></div>
-    </div>
     <label for="nt">Catatan (opsional)</label>
     <input id="nt" maxlength="40" placeholder="Contoh: pisahkan baju putih">
     <label for="lc">Lokasi (opsional)</label>
@@ -182,8 +178,9 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
 </section>
 </main>
 <div id="cf" role="dialog" aria-modal="true" aria-labelledby="cft"><div class="bx">
-  <h3 id="cft">Tandai Lunas?</h3><p id="cfm"></p>
-  <div class="row"><button class="btn" id="cfy">Ya, Lunasi</button><button class="btn line" id="cfn">Tidak</button></div>
+  <h3 id="cft">Lunasi pesanan</h3><p id="cfm"></p>
+  <label style="margin-top:14px">Dibayar lewat</label>
+  <div class="row"><button class="btn" data-m="Tunai">Tunai</button><button class="btn sec" data-m="QRIS">QRIS</button><button class="btn sec" data-m="Transfer">Transfer</button><button class="btn line" id="cfn">Batal, belum lunas</button></div>
 </div></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -390,7 +387,7 @@ $('save').onclick=async()=>{
  if(!pu){toast('Isi jam pickup dulu');$('puh').focus();return}
  const now=Date.now(),d=new Date(now+288e5),z=n=>String(n).padStart(2,'0'),ds=String(d.getUTCFullYear()).slice(2)+z(d.getUTCMonth()+1)+z(d.getUTCDate());
  const n=orders.reduce((m,o)=>o.no.startsWith('DCL-'+ds+'-')?Math.max(m,+o.no.slice(-3)||0):m,0)+1;
- const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,total:tot(cur,qty,price),pay:$('pay').value,paid:$('st').value==='1',note:$('nt').value.trim(),loc:$('lc').value.trim(),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
+ const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,total:tot(cur,qty,price),pay:'',paid:false,note:$('nt').value.trim(),loc:$('lc').value.trim(),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
  const b=$('save'),bt=b.textContent;b.disabled=true;b.textContent='Menyimpan...';
  orders.unshift(o);persist();
  let ok=false,expired=false;
@@ -433,7 +430,7 @@ function draw(o){
  y+=14;dash(y);y+=56;
  x.textAlign='left';x.fillStyle='#3b2f63';x.font='bold 28px sans-serif';x.fillText('TOTAL',L,y);
  x.fillStyle='#3b2f63';x.font='bold 40px Outfit,system-ui,sans-serif';x.textAlign='right';x.fillText(rpE(o.total),R,y);y+=46;
- row('Payment',payE[o.pay]||o.pay,y);y+=44;
+ row('Payment',o.paid?(payE[o.pay]||o.pay||'Paid'):'Pending',y);y+=44;
  x.fillStyle=o.paid?'#1B7F4B':'#B4541A';x.fillRect(L,y-30,R-L,52);
  x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText(o.paid?'PAID':'UNPAID, PAY ON PICK-UP',W/2,y+7);y+=76;
  if(o.pu){const pm=pickAt(o);row('Pick-up Time',o.pu+(dayOf(pm)!==dayOf(o.t)?' ('+fdE(pm).slice(0,6)+')':''),y,1);y+=38}
@@ -533,30 +530,30 @@ $('ews').onclick=()=>{
 function askLunas(o,yes){
  const c=$('cf'),close=()=>{c.classList.remove('on');document.removeEventListener('keydown',kd)};
  const kd=ev=>{if(ev.key==='Escape')close()};
- $('cfm').textContent=o.no+' atas nama '+o.name+', total '+rp(o.total)+'. Tandai sudah dibayar lunas?';
- $('cfy').onclick=()=>{close();yes()};
+ $('cfm').textContent=o.no+' atas nama '+o.name+', total '+rp(o.total)+'. Pilih metode pembayaran pelanggan untuk menandai lunas.';
+ document.querySelectorAll('#cf [data-m]').forEach(b=>b.onclick=()=>{close();yes(b.dataset.m)});
  $('cfn').onclick=close;
  c.onclick=ev=>{if(ev.target===c)close()};
  document.addEventListener('keydown',kd);
- c.classList.add('on');$('cfn').focus();
+ c.classList.add('on');
 }
 function render(){
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
  let a=0,b=0,c=0;
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===td)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${o.qty} ${PK[o.pk].u}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas':'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${o.qty} ${PK[o.pk].u}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.l];
-  askLunas(o,()=>{o.paid=true;o.s=0;persist();render();setSt();toast('Ditandai lunas');sync()});
+  askLunas(o,m=>{o.paid=true;o.pay=m;o.s=0;persist();render();setSt();toast('Lunas via '+o.pay);sync()});
  });
 }
 $('xl').onclick=()=>{
  if(!orders.length){toast('Belum ada data untuk diekspor');return}
  if(!window.XLSX){toast('Pustaka Excel belum termuat, coba lagi');return}
- const rows=orders.slice().reverse().map(o=>({'No. Nota':o.no,'Tanggal':fd(o.t),'Pelanggan':o.name,'WhatsApp':o.phone,'Paket':PK[o.pk].n,'Jumlah':o.qty,'Satuan':PK[o.pk].u,'Harga Satuan':o.price,'Total':o.total,'Pembayaran':o.pay,'Status':o.paid?'Lunas':'Belum lunas','Catatan':o.note,'Lokasi':o.loc||'','Waktu Pickup':o.pu||'','Estimasi Selesai':o.rd||''}));
+ const rows=orders.slice().reverse().map(o=>({'No. Nota':o.no,'Tanggal':fd(o.t),'Pelanggan':o.name,'WhatsApp':o.phone,'Paket':PK[o.pk].n,'Jumlah':o.qty,'Satuan':PK[o.pk].u,'Harga Satuan':o.price,'Total':o.total,'Pembayaran':o.paid?o.pay:'','Status':o.paid?'Lunas':'Belum lunas','Catatan':o.note,'Lokasi':o.loc||'','Waktu Pickup':o.pu||'','Estimasi Selesai':o.rd||''}));
  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:18},{wch:20},{wch:20},{wch:14},{wch:18},{wch:8},{wch:8},{wch:13},{wch:13},{wch:12},{wch:12},{wch:24},{wch:30},{wch:18},{wch:22}];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Pemasukan');
  save('pemasukan-dewata-clean-laundry.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}));
