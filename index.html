@@ -120,6 +120,7 @@ td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;col
     <input id="lc" maxlength="200" autocomplete="off" placeholder="Link Google Maps atau alamat">
     <label>Waktu Pickup (jam 24)</label>
     <div class="g2"><select id="puh" aria-label="Jam pickup"></select><select id="pum" aria-label="Menit pickup"></select></div>
+    <select id="pdd" aria-label="Hari pickup" style="margin-top:8px"></select>
     <label>Estimasi Selesai</label>
     <div class="auto" id="rda"></div>
     <div id="rdw" hidden>
@@ -187,12 +188,18 @@ const rpE=n=>'Rp '+Math.round(n).toLocaleString('en-US');
 const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):'kg';
 const payE={Tunai:'Cash',QRIS:'QRIS',Transfer:'Bank transfer'};
 const addMin=(t,min)=>{const a=t.split(':').map(Number),v=((a[0]*60+a[1]+min)%1440+1440)%1440;return z2(Math.floor(v/60))+':'+z2(v%60)};
-// Waktu selesai sebenarnya (ms): dari jam pickup + estimasi; tanpa itu, dari jam order + durasi paket
+// Tanggal pickup disimpan di order (pd). Order lama tanpa pd: pickup dianggap hari ini,
+// kecuali jam pickup lebih dari 1 jam lebih awal dari jam order (dianggap besok).
+let pdTouched=false;
+const dayOf=ms=>new Date(ms+288e5).toISOString().slice(0,10);
+const defOff=(t,pu)=>{const od=new Date(t+288e5),oc=od.getUTCHours()*60+od.getUTCMinutes(),a=pu.split(':').map(Number);return a[0]*60+a[1]<oc-60?1:0};
+const pdOf=o=>/^\d{4}-\d{2}-\d{2}$/.test(o.pd||'')?o.pd:dayOf(o.t+defOff(o.t,o.pu)*864e5);
+const pickAt=o=>{const a=pdOf(o).split('-').map(Number),b=o.pu.split(':').map(Number);return Date.UTC(a[0],a[1]-1,a[2],b[0],b[1])-288e5};
+// Waktu selesai (ms): dari tanggal + jam pickup lalu estimasi; tanpa itu, dari jam order + durasi paket
 const readyAt=o=>{
  if(!(o.pu&&o.rd))return o.t+PK[o.pk].h*3600000;
- const od=new Date(o.t+288e5),oc=z2(od.getUTCHours())+':'+z2(od.getUTCMinutes());
- const sh=(o.pu<oc?1:0)+(o.rd<o.pu?1:0),a=o.rd.split(':').map(Number);
- return Date.UTC(od.getUTCFullYear(),od.getUTCMonth(),od.getUTCDate()+sh,a[0],a[1])-288e5;
+ const a=pdOf(o).split('-').map(Number),b=o.rd.split(':').map(Number);
+ return Date.UTC(a[0],a[1]-1,a[2]+(o.rd<o.pu?1:0),b[0],b[1])-288e5;
 };
 const waMsgE=o=>'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)')+'. Estimated ready: '+fdE(readyAt(o))+'. Thank you!';
 function buildReport(o){
@@ -201,11 +208,11 @@ function buildReport(o){
  L.push('','\u{1F4CB} Layanan: '+P.n,'\u{1F4E6} Jumlah: '+o.qty+' '+P.u,'','\u{1F4B0} '+rp(o.total).replace('Rp ','Rp')+' | '+(o.paid?'\u{1F7E2} Lunas':'\u{1F534} Belum Bayar'));
  if(o.note)L.push('','\u{1F4DD} Catatan: '+o.note);
  if(o.pu||o.loc)L.push('');
- if(o.pu)L.push('\u{1F6F5} Pickup : '+o.pu.replace(':','.'));
+ if(o.pu){const pm=pickAt(o);L.push('\u{1F6F5} Pickup : '+o.pu.replace(':','.')+(dayOf(pm)!==dayOf(o.t)?' ('+fdR(pm).slice(0,6)+')':''))}
  if(o.loc)L.push('\u{1F4CD} '+o.loc);
  if(o.rd){
-  const oc=fdR(o.t).slice(-5).replace('.',':'),sh=(o.pu&&o.pu<oc?1:0)+(o.pu&&o.rd<o.pu?1:0);
-  L.push('','\u23F3 Estimasi Selesai:','\u23F0 '+o.rd.replace(':','.')+(sh?' ('+fdR(o.t+sh*864e5).slice(0,6)+')':''));
+  const rm=readyAt(o);
+  L.push('','\u23F3 Estimasi Selesai:','\u23F0 '+o.rd.replace(':','.')+(dayOf(rm)!==dayOf(o.t)?' ('+fdR(rm).slice(0,6)+')':''));
  }
  return L.join('\n');
 }
@@ -229,7 +236,7 @@ async function api(action,extra,ms){
   return await r.json();
  }finally{clearTimeout(tm)}
 }
-const clean=o=>({t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||''});
+const clean=o=>({t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||''});
 function setSt(off){
  const n=orders.filter(o=>o.s!==1).length;
  $('sy').textContent=off?' \u00b7 Offline'+(n?', '+n+' menunggu kirim':''):n?' \u00b7 '+n+' menunggu kirim':' \u00b7 Tersinkron';
@@ -303,6 +310,14 @@ function getT(h,m){
  const t=((+$(h).value*60+(+$(m).value||0)+480-zoff())%1440+1440)%1440;
  return z2(Math.floor(t/60))+':'+z2(t%60);
 }
+function pdUi(){
+ const now=Date.now(),sel=$('pdd'),keep=sel.value||'0';
+ const lb=k=>{const d=new Date(now+k*864e5+288e5);return z2(d.getUTCDate())+' '+MONI[d.getUTCMonth()]};
+ sel.innerHTML='<option value="0">Pickup hari ini ('+lb(0)+')</option><option value="1">Pickup besok ('+lb(1)+')</option>';
+ const pu=getT('puh','pum');
+ sel.value=pdTouched?keep:(pu?String(defOff(now,pu)):'0');
+}
+$('pdd').onchange=()=>{pdTouched=true};
 function rdUi(){
  const P=PK[cur],pu=getT('puh','pum');
  $('rdw').hidden=!P.rg;
@@ -318,7 +333,7 @@ function tzHint(){
   if(a)s+=' Pickup '+$('puh').value+':'+($('pum').value||'00')+' '+zn+' = '+a+' WITA.';
   if(b)s+=' Selesai '+$('rdh').value+':'+($('rdm').value||'00')+' '+zn+' = '+b+' WITA.';
  }
- $('tzn').textContent=s;rdUi();
+ $('tzn').textContent=s;rdUi();pdUi();
 }
 (function(){
  const hs=['<option value="">Jam</option>'],ms=['<option value="">Menit</option>'];
@@ -343,7 +358,7 @@ $('save').onclick=async()=>{
  if(!pu){toast('Isi jam pickup dulu');$('puh').focus();return}
  const now=Date.now(),d=new Date(now+288e5),z=n=>String(n).padStart(2,'0'),ds=String(d.getUTCFullYear()).slice(2)+z(d.getUTCMonth()+1)+z(d.getUTCDate());
  const n=orders.reduce((m,o)=>o.no.startsWith('DCL-'+ds+'-')?Math.max(m,+o.no.slice(-3)||0):m,0)+1;
- const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,total:Math.round(qty*price),pay:$('pay').value,paid:$('st').value==='1',note:$('nt').value.trim(),loc:$('lc').value.trim(),pu,rd,s:0};
+ const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,total:Math.round(qty*price),pay:$('pay').value,paid:$('st').value==='1',note:$('nt').value.trim(),loc:$('lc').value.trim(),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
  const b=$('save'),bt=b.textContent;b.disabled=true;b.textContent='Menyimpan...';
  orders.unshift(o);persist();
  let ok=false,expired=false;
@@ -353,7 +368,7 @@ $('save').onclick=async()=>{
   else if(r.error==='auth'||r.error==='locked')expired=true;
  }catch(e){}
  persist();b.disabled=false;b.textContent=bt;
- ['nm','ph','nt','lc','puh','pum','rdh','rdm'].forEach(i=>$(i).value='');tzHint();$('qty').value=PK[cur].m;calc();
+ ['nm','ph','nt','lc','puh','pum','rdh','rdm'].forEach(i=>$(i).value='');pdTouched=false;tzHint();$('qty').value=PK[cur].m;calc();
  if(expired){lock('Sesi login tidak valid. Order tersimpan di perangkat dan akan dikirim setelah masuk lagi.');return}
  setSt(!ok);showRc(o);
  toast(ok?'Order tersimpan di Google Sheet, nota siap':'Tersimpan di perangkat, akan dikirim saat online');
@@ -387,7 +402,7 @@ function draw(o){
  row('Payment',payE[o.pay]||o.pay,y);y+=44;
  x.fillStyle=o.paid?'#1B7F4B':'#B4541A';x.fillRect(L,y-30,R-L,52);
  x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText(o.paid?'PAID':'UNPAID, PAY ON PICK-UP',W/2,y+7);y+=76;
- if(o.pu){row('Pick-up Time',o.pu,y,1);y+=38}
+ if(o.pu){const pm=pickAt(o);row('Pick-up Time',o.pu+(dayOf(pm)!==dayOf(o.t)?' ('+fdE(pm).slice(0,6)+')':''),y,1);y+=38}
  if(o.rd){row('Ready At',o.rd,y,1);y+=38}
  row('Estimated ready in '+P.e,'',y);y+=36;
  x.fillStyle='#3b2f63';x.font='bold 24px sans-serif';x.textAlign='left';x.fillText(fdE(readyAt(o)),L,y);y+=60;
