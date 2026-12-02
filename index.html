@@ -287,8 +287,9 @@ async function sync(){
   if(!r.ok)throw r;
   const ids=new Set(r.orders.map(o=>o.t));
   const pend=orders.filter(x=>x.s!==1&&!ids.has(x.t));
+  const loc=new Map(orders.filter(x=>x.s!==1).map(x=>[x.t,x]));
   const wq=new Map(orders.filter(x=>x.wq).map(x=>[x.t,x.wq]));
-  orders=r.orders.filter(o=>PK[o.pk]).map(o=>{const w=wq.get(o.t);return Object.assign(o,{s:1},w?{wq:w,qty:w,total:tot(o.pk,w,o.price)}:{})}).concat(pend).sort((a,b)=>b.t-a.t);
+  orders=r.orders.filter(o=>PK[o.pk]).map(o=>{if(loc.has(o.t))return loc.get(o.t);const w=wq.get(o.t);return Object.assign(o,{s:1},w?{wq:w,qty:w,total:tot(o.pk,w,o.price)}:{})}).concat(pend).sort((a,b)=>b.t-a.t);
   persist();setSt();
   if(!$('p2').hidden)render();
  }catch(e){
