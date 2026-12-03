@@ -370,7 +370,7 @@ function drawPk(){
 // Pilihan jarak antar: 1 = di bawah 1 km (gratis), 2 = sampai 2 km (Rp5.000), 3 = sampai 3 km (Rp10.000), dst
 (function(){
  let h='<option value="">Pilih jarak antar</option><option value="1">Di bawah 1 km: gratis</option>';
- for(let k=2;k<=10;k++)h+='<option value="'+k+'">Sampai '+k+' km: +'+rp((k-FREE_KM)*PER_KM)+'</option>';
+ for(let k=2;k<=25;k++)h+='<option value="'+k+'">Sampai '+k+' km: +'+rp((k-FREE_KM)*PER_KM)+'</option>';
  $('dk').innerHTML=h;
 })();
 const kmVal=()=>PK[cur].dl?(+$('dk').value||0):0;
