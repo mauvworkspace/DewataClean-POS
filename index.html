@@ -131,8 +131,8 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     </div>
     <label for="nt">Catatan (opsional)</label>
     <input id="nt" maxlength="40" placeholder="Contoh: pisahkan baju putih">
-    <label for="lc">Lokasi (opsional)</label>
-    <input id="lc" maxlength="200" autocomplete="off" placeholder="Link Google Maps atau alamat">
+    <label for="lc">Lokasi (wajib)</label>
+    <input id="lc" maxlength="200" autocomplete="off" required placeholder="Link Google Maps atau alamat">
     <div id="dkw" hidden>
       <label for="dk">Jarak antar</label>
       <select id="dk"></select>
@@ -434,6 +434,7 @@ function tzHint(){
 $('save').onclick=async()=>{
  const name=$('nm').value.trim(),qty=+$('qty').value,price=+$('pr').value;
  if(!name){toast('Isi nama pelanggan dulu');$('nm').focus();return}
+ if(!$('lc').value.trim()){toast('Isi lokasi dulu');$('lc').focus();return}
  if(!(qty>=PK[cur].m)){toast('Minimal order '+PK[cur].m+' '+PK[cur].u);return}
  if(PK[cur].dl&&!$('dk').value){toast('Pilih jarak antar dulu');$('dk').focus();return}
  const pu=getT('puh','pum'),rd=PK[cur].rg?getT('rdh','rdm'):(pu?addMin(pu,PK[cur].h*60):'');
