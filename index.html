@@ -133,6 +133,10 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     <input id="nt" maxlength="40" placeholder="Contoh: pisahkan baju putih">
     <label for="lc">Lokasi (opsional)</label>
     <input id="lc" maxlength="200" autocomplete="off" placeholder="Link Google Maps atau alamat">
+    <div id="dkw" hidden>
+      <label for="dk">Jarak antar</label>
+      <select id="dk"></select>
+    </div>
     <label>Waktu Pickup (jam 24)</label>
     <div class="g2"><select id="puh" aria-label="Jam pickup"></select><select id="pum" aria-label="Menit pickup"></select></div>
     <select id="pdd" aria-label="Hari pickup" style="margin-top:8px"></select>
@@ -202,7 +206,7 @@ const PK={
  e3:{n:'Ultra Express 3-Hour',h:3,p:50000,m:2.2,u:'kg',s:'Selesai 3 jam',e:'3 hours'},
  f6:{n:'Express 6-Hour',h:6,p:40000,m:3,u:'kg',s:'Selesai 6 jam',e:'6 hours'},
  r12:{n:'Express 12-Hour',h:12,p:30000,m:3.9,u:'kg',s:'Selesai 12 jam',e:'12 hours'},
- sp:{n:'Shoe Service',h:12,p:60000,m:1,u:'pasang',s:'Selesai 6–12 jam',e:'6–12 hours',rg:[6,12]}
+ sp:{n:'Shoe Service',h:12,p:60000,m:1,u:'pasang',s:'Selesai 6–12 jam',e:'6–12 hours',rg:[6,12],dl:1}
 };
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
@@ -219,7 +223,11 @@ const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):'kg';
 const payE={Tunai:'Cash',QRIS:'QRIS',Transfer:'Bank transfer'};
 // Tagihan: sampai minimum paket dihitung minimum; di atas minimum dibulatkan ke atas ke kg penuh (5,1 kg jadi 6 kg)
 const bq=(pk,q)=>{const m=PK[pk].m;q=Math.round(q*100)/100;return q<=m?m:Math.ceil(q-1e-9)};
-const tot=(pk,q,p)=>Math.round(bq(pk,q)*p);
+// Biaya antar (hanya paket dengan dl): gratis sampai 1 km, di atasnya Rp5.000 per km (dibulatkan ke atas ke km penuh)
+const FREE_KM=1,PER_KM=5000;
+const fee=(pk,km)=>PK[pk].dl&&km>FREE_KM?Math.ceil(km-FREE_KM-1e-9)*PER_KM:0;
+const base=(pk,q,p)=>Math.round(bq(pk,q)*p);
+const tot=(pk,q,p,km)=>base(pk,q,p)+fee(pk,km);
 const addMin=(t,min)=>{const a=t.split(':').map(Number),v=((a[0]*60+a[1]+min)%1440+1440)%1440;return z2(Math.floor(v/60))+':'+z2(v%60)};
 // Tanggal pickup disimpan di order (pd). Order lama tanpa pd: pickup dianggap hari ini,
 // kecuali jam pickup lebih dari 1 jam lebih awal dari jam order (dianggap besok).
@@ -238,7 +246,9 @@ const waMsgE=o=>'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '
 function buildReport(o){
  const P=PK[o.pk],L=['\u{1F3F7}\uFE0F '+o.no,'\u{1F4C5} '+fdR(o.t),'\u{1F464} '+o.name];
  if(o.phone)L.push('\u{1F4F1} '+o.phone);
- L.push('','\u{1F4CB} Layanan: '+P.n,'\u{1F4E6} Jumlah: '+o.qty+' '+P.u+(bq(o.pk,o.qty)!==o.qty?' (ditagih '+bq(o.pk,o.qty)+' '+P.u+')':''),'','\u{1F4B0} '+rp(o.total).replace('Rp ','Rp')+' | '+(o.paid?'\u{1F7E2} Lunas':'\u{1F534} Belum Bayar'));
+ L.push('','\u{1F4CB} Layanan: '+P.n,'\u{1F4E6} Jumlah: '+o.qty+' '+P.u+(bq(o.pk,o.qty)!==o.qty?' (ditagih '+bq(o.pk,o.qty)+' '+P.u+')':''));
+ if(P.dl&&o.km>0)L.push('\u{1F69A} Jarak antar: '+o.km+' km'+(fee(o.pk,o.km)?', biaya antar '+rp(fee(o.pk,o.km)).replace('Rp ','Rp'):' (gratis)'));
+ L.push('','\u{1F4B0} '+rp(o.total).replace('Rp ','Rp')+' | '+(o.paid?'\u{1F7E2} Lunas':'\u{1F534} Belum Bayar'));
  if(o.note)L.push('','\u{1F4DD} Catatan: '+o.note);
  if(o.pu||o.loc)L.push('');
  if(o.pu){const pm=pickAt(o);L.push('\u{1F6F5} Pickup : '+o.pu.replace(':','.')+(dayOf(pm)!==dayOf(o.t)?' ('+fdR(pm).slice(0,6)+')':''))}
@@ -271,7 +281,7 @@ async function api(action,extra,ms){
   try{return await r.json()}catch(e){throw new Error('badresp')}
  }finally{clearTimeout(tm)}
 }
-const clean=o=>({t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||''});
+const clean=o=>({t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
  const n=orders.filter(o=>o.s!==1||o.wq).length;
  $('sy').textContent=off?' \u00b7 Offline'+(n?', '+n+' menunggu kirim':''):n?' \u00b7 '+n+' menunggu kirim':' \u00b7 Tersinkron';
@@ -290,7 +300,7 @@ async function sync(){
    const r=await api('upsert',{order:clean(o)});
    if(!r.ok)throw r;
    Object.assign(o,r.order,{s:1});
-   if(o.wq){o.qty=o.wq;o.total=tot(o.pk,o.wq,o.price)}
+   if(o.wq){o.qty=o.wq;o.total=tot(o.pk,o.wq,o.price,o.km)}
   }
   for(const o of orders.filter(x=>x.wq)){
    const sq=o.wq,rw=await api('reweigh',{t:o.t,qty:sq});
@@ -303,7 +313,7 @@ async function sync(){
   const pend=orders.filter(x=>x.s!==1&&!ids.has(x.t));
   const loc=new Map(orders.filter(x=>x.s!==1).map(x=>[x.t,x]));
   const wq=new Map(orders.filter(x=>x.wq).map(x=>[x.t,x.wq]));
-  orders=r.orders.filter(o=>PK[o.pk]).map(o=>{if(loc.has(o.t))return loc.get(o.t);const w=wq.get(o.t);return Object.assign(o,{s:1},w?{wq:w,qty:w,total:tot(o.pk,w,o.price)}:{})}).concat(pend).sort((a,b)=>b.t-a.t);
+  orders=r.orders.filter(o=>PK[o.pk]).map(o=>{if(loc.has(o.t))return loc.get(o.t);const w=wq.get(o.t);return Object.assign(o,{s:1},w?{wq:w,qty:w,total:tot(o.pk,w,o.price,o.km)}:{})}).concat(pend).sort((a,b)=>b.t-a.t);
   persist();setSt();
   if(!$('p2').hidden)render();
  }catch(e){
@@ -357,8 +367,19 @@ function drawPk(){
  $('pk').innerHTML=Object.entries(PK).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' kg':''}</span></button>`).join('');
  $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah (pasang)';drawPk();calc();rdUi()});
 }
-function calc(){$('tot').textContent=rp((+$('qty').value||0)*(+$('pr').value||0))}
-$('qty').oninput=calc;$('pr').oninput=calc;
+// Pilihan jarak antar: 1 = di bawah 1 km (gratis), 2 = sampai 2 km (Rp5.000), 3 = sampai 3 km (Rp10.000), dst
+(function(){
+ let h='<option value="">Pilih jarak antar</option><option value="1">Di bawah 1 km: gratis</option>';
+ for(let k=2;k<=10;k++)h+='<option value="'+k+'">Sampai '+k+' km: +'+rp((k-FREE_KM)*PER_KM)+'</option>';
+ $('dk').innerHTML=h;
+})();
+const kmVal=()=>PK[cur].dl?(+$('dk').value||0):0;
+function dkUi(){
+ const P=PK[cur];$('dkw').hidden=!P.dl;
+ if(!P.dl)$('dk').value='';
+}
+function calc(){dkUi();const q=+$('qty').value||0,p=+$('pr').value||0;$('tot').textContent=rp(q>0?tot(cur,q,p,kmVal()):0)}
+$('qty').oninput=calc;$('pr').oninput=calc;$('dk').oninput=calc;$('dk').onchange=calc;
 $('pr').value=PK[cur].p;$('qty').value=PK[cur].m;drawPk();calc();
 
 // Waktu pickup dan estimasi selesai: jam 24, dikonversi ke WITA (Bali) memakai zona waktu HP
@@ -414,11 +435,12 @@ $('save').onclick=async()=>{
  const name=$('nm').value.trim(),qty=+$('qty').value,price=+$('pr').value;
  if(!name){toast('Isi nama pelanggan dulu');$('nm').focus();return}
  if(!(qty>=PK[cur].m)){toast('Minimal order '+PK[cur].m+' '+PK[cur].u);return}
+ if(PK[cur].dl&&!$('dk').value){toast('Pilih jarak antar dulu');$('dk').focus();return}
  const pu=getT('puh','pum'),rd=PK[cur].rg?getT('rdh','rdm'):(pu?addMin(pu,PK[cur].h*60):'');
  if(!pu){toast('Isi jam pickup dulu');$('puh').focus();return}
  const now=Date.now(),d=new Date(now+288e5),z=n=>String(n).padStart(2,'0'),ds=String(d.getUTCFullYear()).slice(2)+z(d.getUTCMonth()+1)+z(d.getUTCDate());
  const n=orders.reduce((m,o)=>o.no.startsWith('DCL-'+ds+'-')?Math.max(m,+o.no.slice(-3)||0):m,0)+1;
- const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,total:tot(cur,qty,price),pay:'',paid:false,note:$('nt').value.trim(),loc:$('lc').value.trim(),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
+ const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,km:kmVal()||0,total:tot(cur,qty,price,kmVal()),pay:'',paid:false,note:$('nt').value.trim(),loc:$('lc').value.trim(),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
  const b=$('save'),bt=b.textContent;b.disabled=true;b.textContent='Menyimpan...';
  orders.unshift(o);persist();
  let ok=false,expired=false;
@@ -428,7 +450,7 @@ $('save').onclick=async()=>{
   else if(r.error==='auth'||r.error==='locked')expired=true;
  }catch(e){}
  persist();b.disabled=false;b.textContent=bt;
- ['nm','ph','nt','lc','puh','pum','rdh','rdm'].forEach(i=>$(i).value='');pdTouched=false;tzHint();$('qty').value=PK[cur].m;calc();
+ ['nm','ph','nt','lc','puh','pum','rdh','rdm','dk'].forEach(i=>$(i).value='');pdTouched=false;tzHint();$('qty').value=PK[cur].m;calc();
  if(expired){lock('Sesi login tidak valid. Order tersimpan di perangkat dan akan dikirim setelah masuk lagi.');return}
  setSt(!ok);showRc(o);
  toast(ok?'Order tersimpan di Google Sheet, nota siap':'Tersimpan di perangkat, akan dikirim saat online');
@@ -455,8 +477,9 @@ function draw(o){
  y+=4;dash(y);y+=44;
  x.textAlign='left';x.fillStyle='#3b2f63';x.font='bold 26px sans-serif';x.fillText(P.n,L,y);y+=38;
  const bw=bq(o.pk,o.qty);
- row(bw+' '+uE({pk:o.pk,qty:bw})+(o.qty<=P.m&&bw>o.qty?' (minimum)':bw!==o.qty?' (rounded up)':'')+' x '+rpE(o.price),rpE(o.total),y);y+=30;
+ row(bw+' '+uE({pk:o.pk,qty:bw})+(o.qty<=P.m&&bw>o.qty?' (minimum)':bw!==o.qty?' (rounded up)':'')+' x '+rpE(o.price),rpE(base(o.pk,o.qty,o.price)),y);y+=30;
  if(bw!==o.qty){x.fillStyle='#6b6485';x.font='18px sans-serif';x.textAlign='left';x.fillText('Actual weight: '+o.qty+' '+uE(o),L,y+10);y+=34}
+ if(P.dl&&o.km>0){y+=8;row('Delivery ('+o.km+' km)',fee(o.pk,o.km)?rpE(fee(o.pk,o.km)):'Free',y);y+=30}
  if(o.note){x.fillStyle='#6b6485';x.font='italic 18px sans-serif';x.textAlign='left';x.fillText('Note: '+o.note,L,y+10);y+=34}
  y+=14;dash(y);y+=56;
  x.textAlign='left';x.fillStyle='#3b2f63';x.font='bold 28px sans-serif';x.fillText('TOTAL',L,y);
@@ -520,9 +543,9 @@ const ewOrder=()=>last&&(orders.find(x=>x.t===last.t)||last);
 const fmtQ=n=>String(Math.round(n*100)/100).replace('.',',');
 function ewCalc(){
  const o=ewOrder();if(!o)return;
- const P=PK[o.pk],q=Math.round((+$('ewq').value||0)*100)/100,nt=tot(o.pk,q,o.price),d=nt-o.total;
+ const P=PK[o.pk],q=Math.round((+$('ewq').value||0)*100)/100,nt=tot(o.pk,q,o.price,o.km),d=nt-o.total;
  $('ewi').textContent=
-  'Harga satuan: '+rp(o.price)+' / '+P.u+'\n'+
+  'Harga satuan: '+rp(o.price)+' / '+P.u+'\n'+(fee(o.pk,o.km)?'Biaya antar: '+rp(fee(o.pk,o.km))+' ('+o.km+' km)\n':'')+
   'Total lama: '+rp(o.total)+' ('+fmtQ(o.qty)+' '+P.u+')\n'+
   'Total baru: '+(q>0?rp(nt)+' ('+fmtQ(bq(o.pk,q))+' '+P.u+(q<=P.m?', minimum':bq(o.pk,q)!==q?', dibulatkan ke atas':'')+')':'-')+
   (q>0&&d?'\nSelisih: '+(d>0?'+':'-')+rp(Math.abs(d)):'');
@@ -548,9 +571,9 @@ $('ews').onclick=()=>{
  const o=ewOrder();if(!o)return;
  const q=Math.round((+$('ewq').value||0)*100)/100;
  if(!(q>0)){toast('Isi berat dengan angka lebih dari 0');$('ewq').focus();return}
- if(q===o.qty&&tot(o.pk,q,o.price)===o.total){$('eww').hidden=true;toast('Berat tidak berubah');return}
+ if(q===o.qty&&tot(o.pk,q,o.price,o.km)===o.total){$('eww').hidden=true;toast('Berat tidak berubah');return}
  const od=o.total;
- o.qty=q;o.total=tot(o.pk,q,o.price);o.wq=q;
+ o.qty=q;o.total=tot(o.pk,q,o.price,o.km);o.wq=q;
  last=o;persist();setSt();draw(o);$('eww').hidden=true;$('rpw').hidden=true;
  if(!$('p2').hidden)render();
  toast('Timbangan disimpan: '+rp(od)+' menjadi '+rp(o.total));
@@ -573,7 +596,7 @@ function render(){
  let a=0,b=0,c=0;
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===td)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${o.qty} ${PK[o.pk].u}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
@@ -584,8 +607,8 @@ function render(){
 $('xl').onclick=()=>{
  if(!orders.length){toast('Belum ada data untuk diekspor');return}
  if(!window.XLSX){toast('Pustaka Excel belum termuat, coba lagi');return}
- const rows=orders.slice().reverse().map(o=>({'No. Nota':o.no,'Tanggal':fd(o.t),'Pelanggan':o.name,'WhatsApp':o.phone,'Paket':PK[o.pk].n,'Jumlah':o.qty,'Satuan':PK[o.pk].u,'Harga Satuan':o.price,'Total':o.total,'Pembayaran':o.paid?o.pay:'','Status':o.paid?'Lunas':'Belum lunas','Catatan':o.note,'Lokasi':o.loc||'','Waktu Pickup':o.pu||'','Estimasi Selesai':o.rd||''}));
- const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:18},{wch:20},{wch:20},{wch:14},{wch:18},{wch:8},{wch:8},{wch:13},{wch:13},{wch:12},{wch:12},{wch:24},{wch:30},{wch:18},{wch:22}];
+ const rows=orders.slice().reverse().map(o=>({'No. Nota':o.no,'Tanggal':fd(o.t),'Pelanggan':o.name,'WhatsApp':o.phone,'Paket':PK[o.pk].n,'Jumlah':o.qty,'Satuan':PK[o.pk].u,'Harga Satuan':o.price,'Jarak Antar (km)':o.km||'','Biaya Antar':fee(o.pk,o.km)||'','Total':o.total,'Pembayaran':o.paid?o.pay:'','Status':o.paid?'Lunas':'Belum lunas','Catatan':o.note,'Lokasi':o.loc||'','Waktu Pickup':o.pu||'','Estimasi Selesai':o.rd||''}));
+ const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:18},{wch:20},{wch:20},{wch:14},{wch:18},{wch:8},{wch:8},{wch:13},{wch:14},{wch:12},{wch:13},{wch:12},{wch:12},{wch:24},{wch:30},{wch:18},{wch:22}];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Pemasukan');
  save('pemasukan-dewata-clean-laundry.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}));
 };
