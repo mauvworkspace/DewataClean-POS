@@ -266,8 +266,8 @@ const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):'kg';
 const payE={Tunai:'Cash',QRIS:'QRIS',Transfer:'Bank transfer'};
 // Tagihan: sampai minimum paket dihitung minimum; di atas minimum dibulatkan ke atas ke kg penuh (5,1 kg jadi 6 kg)
 const bq=(pk,q)=>{const m=PK[pk].m;q=Math.round(q*100)/100;if(PK[pk].ex)return q;return q<=m?m:Math.ceil(q-1e-9)};
-// Biaya antar (hanya paket dengan dl): gratis sampai 1 km, di atasnya Rp5.000 per km (dibulatkan ke atas ke km penuh)
-const FREE_KM=1,PER_KM=5000;
+// Biaya antar (hanya paket dengan dl): gratis sampai 1 km, di atasnya Rp10.000 per km (dibulatkan ke atas ke km penuh)
+const FREE_KM=1,PER_KM=10000;
 const fee=(pk,km)=>PK[pk].dl&&km>FREE_KM?Math.ceil(km-FREE_KM-1e-9)*PER_KM:0;
 const base=(pk,q,p)=>Math.round(bq(pk,q)*p);
 const tot=(pk,q,p,km)=>base(pk,q,p)+fee(pk,km);
@@ -408,6 +408,8 @@ $('out').onclick=()=>lock();
 addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden)sync()},45000);
+// Tab Pemasukan dibuka: muat ulang dari Sheet tiap 8 detik agar Hari ini, Bulan ini, Belum dibayar dan daftar selalu mengikuti Sheet
+setInterval(()=>{if(!document.hidden&&cred&&!$('p2').hidden)sync()},8000);
 if(cred){document.body.classList.remove('locked');setSt(true);sync()}
 
 function tab(n){
@@ -423,7 +425,7 @@ function drawPk(){
  $('pk').innerHTML=en.filter(e=>!e[1].pt).map(bt).join('')+'<div class="ph">Partner</div>'+en.filter(e=>e[1].pt).map(bt).join('');
  $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah (pasang)';drawPk();calc();rdUi()});
 }
-// Pilihan jarak antar: 1 = di bawah 1 km (gratis), 2 = sampai 2 km (Rp5.000), 3 = sampai 3 km (Rp10.000), dst
+// Pilihan jarak antar: 1 = di bawah 1 km (gratis), 2 = sampai 2 km (Rp10.000), 3 = sampai 3 km (Rp20.000), dst
 (function(){
  let h='<option value="">Pilih jarak antar</option><option value="1">Di bawah 1 km: gratis</option>';
  for(let k=2;k<=25;k++)h+='<option value="'+k+'">Sampai '+k+' km: +'+rp((k-FREE_KM)*PER_KM)+'</option>';
