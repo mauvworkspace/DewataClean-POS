@@ -43,6 +43,8 @@ nav button{flex:1;padding:11px;border:1px solid var(--line);background:var(--car
 nav button[aria-selected="true"]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
 section[hidden]{display:none}
+[hidden]{display:none!important}
+.ph{grid-column:1/-1;margin-top:6px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 6px 22px #3b2f6310}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px inherit}
@@ -129,6 +131,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
       <label for="pp">Properti partner</label>
       <select id="pp"></select>
       <div class="hint" id="pph"></div>
+      <div class="hint"><a href="https://maps.app.goo.gl/3hpZ62RZg33kFcVs8" target="_blank" rel="noopener">Lihat lokasi The Peak Villas di Google Maps</a></div>
       <label for="rm" id="rml">Nomor kamar</label>
       <input id="rm" maxlength="30" autocomplete="off" placeholder="Contoh: 305">
       <div class="g2">
@@ -205,10 +208,6 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     <div><small>Bulan ini</small><b id="s2">Rp 0</b></div>
     <div><small>Belum dibayar</small><b id="s3">Rp 0</b></div>
   </div>
-  <div class="card" id="srw" hidden>
-    <label style="margin-top:0">Asal pelanggan bulan ini</label>
-    <div class="tw"><table><thead><tr><th>Asal</th><th>Order</th><th>Total</th></tr></thead><tbody id="srb"></tbody></table></div>
-  </div>
   <div class="card">
     <div class="tw"><table>
       <thead><tr><th>Nota</th><th>Pelanggan</th><th>Paket</th><th>Total</th><th>Status</th><th></th></tr></thead>
@@ -232,10 +231,11 @@ const PK={
  f6:{n:'Express 6-Hour',h:6,p:40000,m:3,u:'kg',s:'Selesai 6 jam',e:'6 hours'},
  r12:{n:'Express 12-Hour',h:12,p:30000,m:3.9,u:'kg',s:'Selesai 12 jam',e:'12 hours'},
  sp:{n:'Shoe Service',h:12,p:60000,m:1,u:'pasang',s:'Selesai 6–12 jam',e:'6–12 hours',rg:[6,12],dl:1},
- vp:{n:'Villa / Partner',h:72,p:20000,m:0.1,u:'kg',s:'Kembali 2–3 hari',e:'2\u20133 days',ex:1,pt:1}
+ vp:{n:'The Peak Villas',h:72,p:20000,m:0.1,u:'kg',s:'Kembali 2–3 hari',e:'2\u20133 days',ex:1,pt:1}
 };
 // Properti partner: kantong, PIC, aturan pengembalian (sat = Sabtu 12:00 WITA, angka = jam setelah collect)
 const PROPS={'Peak Apartment':{bag:'hitam',pic:'Amy',ret:'sat',room:1,rule:'Collect Senin\u2013Rabu, dikembalikan Sabtu sekitar tengah hari'},'Peak Villa':{bag:'biru',pic:'Aulya',ret:72,room:0,rule:'Dikembalikan maksimal 2\u20133 hari'}};
+const PMAP='https://maps.app.goo.gl/3hpZ62RZg33kFcVs8';
 const SRCS=['Google Ads','Instagram','Referral / teman','Datang langsung','Lainnya'];
 const $=id=>document.getElementById(id);
 const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
@@ -403,7 +403,9 @@ function tab(n){
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
 
 function drawPk(){
- $('pk').innerHTML=Object.entries(PK).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' kg':''}</span></button>`).join('');
+ const bt=([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' kg':''}</span></button>`;
+ const en=Object.entries(PK);
+ $('pk').innerHTML=en.filter(e=>!e[1].pt).map(bt).join('')+'<div class="ph">Partner</div>'+en.filter(e=>e[1].pt).map(bt).join('');
  $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah (pasang)';drawPk();calc();rdUi()});
 }
 // Pilihan jarak antar: 1 = di bawah 1 km (gratis), 2 = sampai 2 km (Rp5.000), 3 = sampai 3 km (Rp10.000), dst
@@ -504,7 +506,7 @@ $('save').onclick=async()=>{
  if(!pt&&!pu){toast('Isi jam pickup dulu');$('puh').focus();return}
  const now=Date.now(),d=new Date(now+288e5),z=n=>String(n).padStart(2,'0'),ds=String(d.getUTCFullYear()).slice(2)+z(d.getUTCMonth()+1)+z(d.getUTCDate());
  const n=orders.reduce((m,o)=>o.no.startsWith('DCL-'+ds+'-')?Math.max(m,+o.no.slice(-3)||0):m,0)+1;
- const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,km:kmVal()||0,total:tot(cur,qty,price,kmVal()),pay:'',paid:false,note:$('nt').value.trim(),loc:$('lc').value.trim()||(pt?pp+(room?' '+room:''):''),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
+ const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,km:kmVal()||0,total:tot(cur,qty,price,kmVal()),pay:'',paid:false,note:$('nt').value.trim(),loc:$('lc').value.trim()||(pt?PMAP:''),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
  if(pt)Object.assign(o,{prop:pp,room,cl,tr,src:'Partner'});else o.src=$('src').value;
  const b=$('save'),bt=b.textContent;b.disabled=true;b.textContent='Menyimpan...';
  orders.unshift(o);persist();
@@ -664,8 +666,6 @@ function render(){
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
  let a=0,b=0,c=0;
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===td)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
- const sm={};orders.forEach(o=>{if(new Date(o.t+288e5).toISOString().slice(0,7)!==mo)return;const k=o.src||'(belum diisi)';(sm[k]=sm[k]||{n:0,t:0});sm[k].n++;sm[k].t+=o.total});
- $('srb').innerHTML=Object.entries(sm).sort((x,y)=>y[1].n-x[1].n).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+v.n+'</td><td>'+rp(v.t)+'</td></tr>').join('');$('srw').hidden=!Object.keys(sm).length;
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
  $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
