@@ -44,6 +44,7 @@ nav button[aria-selected="true"]{background:var(--pri);color:var(--onpri);border
 main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
 section[hidden]{display:none}
 [hidden]{display:none!important}
+.est{display:block;margin-top:3px;color:#c0392b;font-weight:700;font-size:12px}
 .ph{grid-column:1/-1;margin-top:6px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 6px 22px #3b2f6310}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
@@ -279,6 +280,7 @@ const readyAt=o=>{
  return Date.UTC(a[0],a[1]-1,a[2]+(o.rd<o.pu?1:0),b[0],b[1])-288e5;
 };
 const ptName=o=>(o.prop||'Partner')+(o.room?' room '+o.room:'');
+const fdS=t=>{const s=fdR(t);return s.slice(0,6)+', '+s.slice(-5)+' WITA'};
 const waMsgE=o=>PK[o.pk].pt?'Hello, Dewata Clean Laundry has received laundry from '+ptName(o)+': CLEAN '+(o.cl||0)+' kg, TREATMENT '+(o.tr||0)+' kg ('+o.qty+' kg total), '+rpE(o.total)+'. Estimated return: '+fdE(readyAt(o))+'. Thank you!':'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)')+'. Estimated ready: '+fdE(readyAt(o))+'. Thank you!';
 function buildReport(o){
  const P=PK[o.pk],L=['\u{1F3F7}\uFE0F '+o.no,'\u{1F4C5} '+fdR(o.t),'\u{1F464} '+o.name];
@@ -667,7 +669,7 @@ function render(){
  let a=0,b=0,c=0;
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===td)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}<span class="est">Selesai: ${fdS(readyAt(o))}</span></td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
