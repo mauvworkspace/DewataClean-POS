@@ -259,7 +259,7 @@ const PK={
  vp:{n:'The Peak Villas',h:72,p:20000,m:0.1,u:'kg',s:'Kembali 2–3 hari',e:'2\u20133 days',ex:1,pt:1}
 };
 // Properti partner: kantong, PIC, aturan pengembalian (sat = Sabtu 12:00 WITA, angka = jam setelah collect)
-const PROPS={'Peak Apartment':{bag:'hitam',pic:'Amy',ret:'sat',room:1,rule:'Collect Senin\u2013Rabu, dikembalikan Sabtu sekitar tengah hari'},'Peak Villa':{bag:'biru',pic:'Aulya',ret:72,room:0,rule:'Dikembalikan maksimal 2\u20133 hari'}};
+const PROPS={'Peak Apartment':{bag:'hitam',pic:'Amy',room:1,rule:'Jadwal partner: pickup Senin, Selasa, Rabu. Antar Rabu dan Sabtu (tengah hari)'},'Peak Villa':{bag:'biru',pic:'Aulya',room:0,rule:'Jadwal partner: pickup Senin, Selasa, Rabu. Antar Rabu dan Sabtu (tengah hari)'}};
 const PMAP='https://maps.app.goo.gl/3hpZ62RZg33kFcVs8';
 const SRCS=['Google Ads','Instagram','Referral / teman','Datang langsung','Lainnya'];
 const $=id=>document.getElementById(id);
@@ -291,11 +291,15 @@ const defOff=(t,pu)=>{const od=new Date(t+288e5),oc=od.getUTCHours()*60+od.getUT
 const pdOf=o=>/^\d{4}-\d{2}-\d{2}$/.test(o.pd||'')?o.pd:dayOf(o.t+defOff(o.t,o.pu)*864e5);
 const pickAt=o=>{const a=pdOf(o).split('-').map(Number),b=o.pu.split(':').map(Number);return Date.UTC(a[0],a[1]-1,a[2],b[0],b[1])-288e5};
 // Waktu selesai (ms): dari tanggal + jam pickup lalu estimasi; tanpa itu, dari jam order + durasi paket
+// Antar partner: Rabu dan Sabtu jam 12:00 WITA. Estimasi kembali = hari antar berikutnya setelah hari pickup (Sen/Sel pickup jadi Rabu, Rab pickup jadi Sabtu).
+// Jadwal antar partner otomatis: SEDANG DIMATIKAN (jadwal belum pasti). Untuk menyalakan, ubah PT_AUTO jadi true.
+// Saat mati, order partner hanya mencatat tanggal dan jam order; tidak ada estimasi kembali.
+const PT_AUTO=false;
+const PT_DAYS=[3,6],PT_HOUR=12;
 const ptReady=o=>{
- const P=PROPS[o.prop];
- if(!P||P.ret!=='sat')return o.t+(P?P.ret:72)*3600000;
- const d=new Date(o.t+288e5),dow=d.getUTCDay();let add=(6-dow+7)%7;if(add===0)add=7;
- return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+add,12,0)-288e5;
+ const d=new Date(o.t+288e5),dow=d.getUTCDay();let add=1;
+ while(PT_DAYS.indexOf((dow+add)%7)<0)add++;
+ return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+add,PT_HOUR,0)-288e5;
 };
 const readyAt=o=>{
  if(PK[o.pk].pt)return ptReady(o);
@@ -305,7 +309,7 @@ const readyAt=o=>{
 };
 const ptName=o=>(o.prop||'Partner')+(o.room?' room '+o.room:'');
 const fdS=t=>{const s=fdR(t);return s.slice(0,6)+', '+s.slice(-5)+' WITA'};
-const waMsgE=o=>PK[o.pk].pt?'Hello, Dewata Clean Laundry has received laundry from '+ptName(o)+': CLEAN '+(o.cl||0)+' kg, TREATMENT '+(o.tr||0)+' kg ('+o.qty+' kg total), '+rpE(o.total)+'. Estimated return: '+fdE(readyAt(o))+'. Thank you!':'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)')+'. Estimated ready: '+fdE(readyAt(o))+'. Thank you!';
+const waMsgE=o=>PK[o.pk].pt?'Hello, Dewata Clean Laundry has received laundry from '+ptName(o)+' on '+fdE(o.t)+': CLEAN '+(o.cl||0)+' kg, TREATMENT '+(o.tr||0)+' kg ('+o.qty+' kg total), '+rpE(o.total)+'.'+(PT_AUTO?' Estimated return: '+fdE(readyAt(o))+'.':'')+' Thank you!':'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)')+'. Estimated ready: '+fdE(readyAt(o))+'. Thank you!';
 function buildReport(o){
  const P=PK[o.pk],L=['\u{1F3F7}\uFE0F '+o.no,'\u{1F4C5} '+fdR(o.t),'\u{1F464} '+o.name];
  if(o.phone)L.push('\u{1F4F1} '+o.phone);
@@ -456,7 +460,7 @@ function ptUi(){
  $('lcl').textContent=pt?'Lokasi (opsional)':'Lokasi (wajib)';
  if(pt){
   const p=PROPS[$('pp').value]||{};
-  $('pph').textContent=p.bag?'Kantong '+p.bag+', PIC '+p.pic+'. '+p.rule+'. Barang bernoda tetap di kantong TREATMENT, kirim foto.':'';
+  $('pph').textContent=p.bag?'Kantong '+p.bag+', PIC '+p.pic+'. '+(PT_AUTO?p.rule+'. ':'')+'Barang bernoda tetap di kantong TREATMENT, kirim foto.':'';
   $('rml').textContent=p.room?'Nomor kamar (wajib, tulis di label kantong)':'Nomor kamar (opsional)';
   $('qty').value=R1(+$('wcl').value+ +$('wtr').value)||'';
  }
@@ -487,7 +491,7 @@ function pdUi(){
 $('pdd').onchange=()=>{pdTouched=true};
 function rdUi(){
  const P=PK[cur],pu=getT('puh','pum');
- if(P.pt){$('rdw').hidden=true;const pr=PROPS[$('pp').value]||{};$('rda').textContent='Partner: '+(pr.rule||'dikembalikan 2\u20133 hari')+'.';return}
+ if(P.pt){$('rdw').hidden=true;const pr=PROPS[$('pp').value]||{};$('rda').textContent=PT_AUTO?'Partner: '+(pr.rule||'dikembalikan 2\u20133 hari')+'.':'Partner: tanggal dan jam order dicatat otomatis, tanpa estimasi selesai.';return}
  $('rdw').hidden=!P.rg;
  if(!P.rg){$('rdh').value='';$('rdm').value=''}
  $('rda').textContent=P.rg
@@ -585,8 +589,9 @@ function draw(o){
  x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText(o.paid?'PAID':P.pt?'UNPAID':'UNPAID, PAY ON PICK-UP',W/2,y+7);y+=76;
  if(o.pu){const pm=pickAt(o);row('Pick-up Time',o.pu+(dayOf(pm)!==dayOf(o.t)?' ('+fdE(pm).slice(0,6)+')':''),y,1);y+=38}
  if(o.rd){row('Ready At',o.rd,y,1);y+=38}
+ if(P.pt&&!PT_AUTO){row('Collected',fdE(o.t),y,1);y+=56}else{
  row(P.pt?'Estimated return':'Estimated ready in '+P.e,'',y);y+=36;
- x.fillStyle='#3b2f63';x.font='bold 24px sans-serif';x.textAlign='left';x.fillText(fdE(readyAt(o)),L,y);y+=60;
+ x.fillStyle='#3b2f63';x.font='bold 24px sans-serif';x.textAlign='left';x.fillText(fdE(readyAt(o)),L,y);y+=60}
  x.fillStyle='#6b6485';x.font='18px sans-serif';x.textAlign='center';
  x.fillText(P.pt?'Please keep this receipt for your records.':'Keep this receipt for laundry pick-up.',W/2,y);x.fillText('Thank you for washing at Dewata Clean Laundry!',W/2,y+28);
  const Hn=Math.ceil(y+28+46),img=x.getImageData(0,0,W,Hn);c.height=Hn;x.putImageData(img,0,0);
@@ -710,7 +715,7 @@ function render(){
  let a=0,b=0,c=0;
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===td)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}<span class="est" data-t="${readyAt(o)}" data-p="${o.paid?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.paid?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
@@ -742,7 +747,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261204-081824';
+const BUILD='20261204-140353';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
