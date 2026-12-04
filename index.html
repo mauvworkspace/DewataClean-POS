@@ -48,12 +48,20 @@ section[hidden]{display:none}
 body.locked #clk{display:none}
 #clk div{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:12px;box-shadow:0 4px 14px rgba(59,47,99,.25);color:#fff;font-variant-numeric:tabular-nums}
 #clk b{font-size:11px;letter-spacing:.06em;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.22);min-width:44px;text-align:center}
+#clk em{display:flex;flex-direction:column;gap:3px;font-style:normal}
 #clk span{font-size:19px;font-weight:700;letter-spacing:.02em;line-height:1}
+#clk small{font-size:10px;opacity:.85;line-height:1;letter-spacing:.04em}
 #clk i{font-style:normal;font-size:10px;opacity:.85;line-height:1}
 #clk .wita{background:#3b2f63}
 #clk .wib{background:#0f7c7c}
 @media(max-width:480px){#clk span{font-size:16px}#clk i{display:none}}
-.est{display:block;margin-top:3px;color:#c0392b;font-weight:700;font-size:12px}
+.est{display:block;margin-top:3px;color:#c0392b;font-weight:700;font-size:12px;transform-origin:left center}
+.est.soon{display:inline-block;color:#d35400;animation:epulse 1.3s ease-in-out infinite}
+.est.late{display:inline-block;color:#fff;background:#c0392b;border-radius:7px;padding:3px 8px;animation:ewarn 1s ease-in-out infinite}
+.est.done{color:var(--mute);font-weight:600}
+@keyframes epulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.06)}}
+@keyframes ewarn{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.65)}50%{box-shadow:0 0 0 7px rgba(192,57,43,0)}}
+@media(prefers-reduced-motion:reduce){.est.soon,.est.late{animation:none}}
 .ph{grid-column:1/-1;margin-top:6px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 6px 22px #3b2f6310}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
@@ -233,8 +241,8 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
   <div class="row"><button class="btn" data-m="Tunai">Tunai</button><button class="btn sec" data-m="QRIS">QRIS</button><button class="btn sec" data-m="Transfer">Transfer</button><button class="btn line" id="cfn">Batal, belum lunas</button></div>
 </div></div>
 <div id="clk" aria-label="Jam WITA dan WIB">
-  <div class="wita"><b>WITA</b><span id="ckA">--:--:--</span><i>Bali</i></div>
-  <div class="wib"><b>WIB</b><span id="ckB">--:--:--</span><i>Jawa</i></div>
+  <div class="wita"><b>WITA</b><em><span id="ckA">--:--:--</span><small id="cdA"></small></em><i>Bali</i></div>
+  <div class="wib"><b>WIB</b><em><span id="ckB">--:--:--</span><small id="cdB"></small></em><i>Jawa</i></div>
 </div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -679,18 +687,34 @@ function askLunas(o,yes){
  document.addEventListener('keydown',kd);
  c.classList.add('on');
 }
+// Penanda estimasi selesai: mendekati (60 menit lagi) berdenyut oranye, lewat dari estimasi muncul peringatan merah.
+// Hanya untuk pesanan yang belum Lunas (Lunas dianggap sudah selesai diantar).
+const fm=m=>m>=60?Math.floor(m/60)+' j '+(m%60)+' mnt':m+' mnt';
+function estTick(){
+ const n=Date.now();
+ document.querySelectorAll('.est').forEach(e=>{
+  const d=+e.dataset.t-n,m=Math.round(Math.abs(d)/6e4),b=e.dataset.b;let c='est',x=b;
+  if(e.dataset.p==='1')c+=' done';
+  else if(d<0){c+=' late';x='\u26A0\uFE0F '+b+' \u00b7 terlambat '+fm(m)}
+  else if(d<=36e5){c+=' soon';x='\u23F3 '+b+' \u00b7 '+fm(m)+' lagi'}
+  if(e.className!==c)e.className=c;
+  if(e.textContent!==x)e.textContent=x;
+ });
+}
+setInterval(()=>{if(!document.hidden&&!$('p2').hidden)estTick()},15000);
 function render(){
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
  let a=0,b=0,c=0;
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===td)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}<span class="est">Selesai: ${fdS(readyAt(o))}</span></td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}<span class="est" data-t="${readyAt(o)}" data-p="${o.paid?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.l];
   askLunas(o,m=>{o.paid=true;o.pay=m;o.s=0;persist();render();setSt();toast('Lunas via '+o.pay);sync()});
  });
+ estTick();
 }
 $('xl').onclick=()=>{
  if(!orders.length){toast('Belum ada data untuk diekspor');return}
@@ -705,7 +729,9 @@ $('xl').onclick=()=>{
 (function(){
  const f=z=>new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  const a=f('Asia/Makassar'),b=f('Asia/Jakarta');
- const tick=()=>{const d=new Date();$('ckA').textContent=a.format(d);$('ckB').textContent=b.format(d)};
+ const g=z=>new Intl.DateTimeFormat('en-GB',{timeZone:z,day:'2-digit',month:'2-digit',year:'numeric'});
+ const da=g('Asia/Makassar'),db=g('Asia/Jakarta');
+ const tick=()=>{const d=new Date();$('ckA').textContent=a.format(d);$('ckB').textContent=b.format(d);$('cdA').textContent=da.format(d);$('cdB').textContent=db.format(d)};
  tick();setInterval(tick,1000);
 })();
 </script>
