@@ -44,6 +44,15 @@ nav button[aria-selected="true"]{background:var(--pri);color:var(--onpri);border
 main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
 section[hidden]{display:none}
 [hidden]{display:none!important}
+#clk{position:fixed;left:10px;bottom:10px;z-index:40;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+body.locked #clk{display:none}
+#clk div{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:12px;box-shadow:0 4px 14px rgba(59,47,99,.25);color:#fff;font-variant-numeric:tabular-nums}
+#clk b{font-size:11px;letter-spacing:.06em;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.22);min-width:44px;text-align:center}
+#clk span{font-size:19px;font-weight:700;letter-spacing:.02em;line-height:1}
+#clk i{font-style:normal;font-size:10px;opacity:.85;line-height:1}
+#clk .wita{background:#3b2f63}
+#clk .wib{background:#0f7c7c}
+@media(max-width:480px){#clk span{font-size:16px}#clk i{display:none}}
 .est{display:block;margin-top:3px;color:#c0392b;font-weight:700;font-size:12px}
 .ph{grid-column:1/-1;margin-top:6px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 6px 22px #3b2f6310}
@@ -223,6 +232,10 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
   <label style="margin-top:14px">Dibayar lewat</label>
   <div class="row"><button class="btn" data-m="Tunai">Tunai</button><button class="btn sec" data-m="QRIS">QRIS</button><button class="btn sec" data-m="Transfer">Transfer</button><button class="btn line" id="cfn">Batal, belum lunas</button></div>
 </div></div>
+<div id="clk" aria-label="Jam WITA dan WIB">
+  <div class="wita"><b>WITA</b><span id="ckA">--:--:--</span><i>Bali</i></div>
+  <div class="wib"><b>WIB</b><span id="ckB">--:--:--</span><i>Jawa</i></div>
+</div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -685,6 +698,14 @@ $('xl').onclick=()=>{
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Pemasukan');
  save('pemasukan-dewata-clean-laundry.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}));
 };
+
+// Jam melayang: WITA (Bali) dan WIB, tidak bergantung zona waktu HP
+(function(){
+ const f=z=>new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const a=f('Asia/Makassar'),b=f('Asia/Jakarta');
+ const tick=()=>{const d=new Date();$('ckA').textContent=a.format(d);$('ckB').textContent=b.format(d)};
+ tick();setInterval(tick,1000);
+})();
 </script>
 </body>
 </html>
