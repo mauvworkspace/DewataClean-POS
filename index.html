@@ -55,6 +55,8 @@ body.locked #clk{display:none}
 #clk .wita{background:#3b2f63}
 #clk .wib{background:#0f7c7c}
 @media(max-width:480px){#clk span{font-size:16px}#clk i{display:none}}
+.nv{position:fixed;top:0;left:0;right:0;z-index:60;background:#3b2f63;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.nv button{background:#fbdc8a;color:#3b2f63;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
 .est{display:block;margin-top:3px;color:#c0392b;font-weight:700;font-size:12px;transform-origin:left center}
 .est.soon{display:inline-block;color:#d35400;animation:epulse 1.3s ease-in-out infinite}
 .est.late{display:inline-block;color:#fff;background:#c0392b;border-radius:7px;padding:3px 8px;animation:ewarn 1s ease-in-out infinite}
@@ -240,6 +242,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
   <label style="margin-top:14px">Dibayar lewat</label>
   <div class="row"><button class="btn" data-m="Tunai">Tunai</button><button class="btn sec" data-m="QRIS">QRIS</button><button class="btn sec" data-m="Transfer">Transfer</button><button class="btn line" id="cfn">Batal, belum lunas</button></div>
 </div></div>
+<div id="nv" class="nv" hidden role="status"><span>Versi baru aplikasi tersedia.</span><button type="button" id="nvb">Muat ulang sekarang</button></div>
 <div id="clk" aria-label="Jam WITA dan WIB">
   <div class="wita"><b>WITA</b><em><span id="ckA">--:--:--</span><small id="cdA"></small></em><i>Bali</i></div>
   <div class="wib"><b>WIB</b><em><span id="ckB">--:--:--</span><small id="cdB"></small></em><i>Jawa</i></div>
@@ -733,6 +736,37 @@ $('xl').onclick=()=>{
  const da=g('Asia/Makassar'),db=g('Asia/Jakarta');
  const tick=()=>{const d=new Date();$('ckA').textContent=a.format(d);$('ckB').textContent=b.format(d);$('cdA').textContent=da.format(d);$('cdB').textContent=db.format(d)};
  tick();setInterval(tick,1000);
+})();
+
+// ====== Pembaruan otomatis: tiap 30 menit aplikasi memeriksa versi terbaru di server.
+// Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
+// Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
+// Setiap file diperbarui, angka BUILD di bawah ikut diganti.
+const BUILD='20261204-081824';
+(function(){
+ let newer=false,lastAct=Date.now(),lastChk=0;
+ ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+ const dirty=()=>['nm','ph','nt','lc','rm','wcl','wtr','src','dk','puh','pum','rdh','rdm'].some(i=>$(i)&&$(i).value!=='')||cur!=='e2'||+$('qty').value!==PK[cur].m||+$('pr').value!==PK[cur].p||pdTouched||$('wb').checked||!$('eww').hidden||$('cf').classList.contains('on');
+ const go=()=>{try{location.reload()}catch(e){}};
+ function act(){
+  if(!newer)return;
+  if(!dirty()&&Date.now()-lastAct>($('rcw').hidden?20000:180000)){go();return}
+  $('nv').hidden=false;
+ }
+ async function chk(){
+  lastChk=Date.now();
+  try{
+   const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});
+   if(!r.ok)return;
+   const m=(await r.text()).match(new RegExp('const BUILD'+"='([^']*)'"));
+   if(m&&m[1]&&m[1]!==BUILD){newer=true;act()}
+  }catch(e){}
+ }
+ $('nvb').onclick=go;
+ setTimeout(chk,5000);
+ setInterval(chk,18e5);
+ setInterval(act,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastChk>=18e5)chk();else if(!document.hidden)act()});
 })();
 </script>
 </body>
