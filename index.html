@@ -111,7 +111,13 @@ th{color:var(--mute);font-weight:600}
 td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;color:var(--pri);border-radius:8px;font:600 13px inherit;cursor:pointer;margin:0 2px 2px 0}
 td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink);font-weight:700;box-shadow:0 2px 8px #fbdc8a99}
 #tb td{border-bottom:4px solid #b9abdd}
-#tb tr:nth-child(even) td{background:#f8f5fd}
+#tb td:first-child{border-left:7px solid transparent}
+#tb tr.rd td:first-child{border-left-color:#1B7F4B}
+#tb tr.rp td:first-child{border-left-color:#e3a62b}
+#tb tr.rp.soon td:first-child{border-left-color:#e8590c}
+#tb tr.rp.late td:first-child{border-left-color:#c0392b}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0 0 10px}
+.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 #tb td:not(:last-child){border-right:1px solid var(--line)}
 #tb td+td{padding-left:9px}
 #tb td.c1{min-width:152px}
@@ -126,9 +132,12 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
  .tw{overflow:visible}
  table,#tb{display:block;min-width:0;width:100%}
  thead{display:none}
- #tb tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a a" "b e" "c f" "d g";gap:8px 12px;padding:12px;margin-bottom:18px;border:3px solid #b9abdd;border-radius:16px;background:var(--card)}
- #tb tr:nth-child(even){background:#f8f5fd}
- #tb tr:nth-child(even) td{background:none}
+ #tb tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a a" "b e" "c f" "d g";gap:8px 12px;padding:12px;margin-bottom:18px;border:3px solid #b9abdd;border-left-width:9px;border-radius:16px;background:var(--card)}
+ #tb tr.rd{border-left-color:#1B7F4B}
+ #tb tr.rp{border-left-color:#e3a62b}
+ #tb tr.rp.soon{border-left-color:#e8590c}
+ #tb tr.rp.late{border-left-color:#c0392b}
+ #tb td:first-child{border-left:0!important}
  #tb td{display:block;border:0!important;padding:0!important;min-width:0!important}
  #tb td:nth-child(1){grid-area:a}
  #tb td:nth-child(2){grid-area:b;font-weight:700;font-size:16px}
@@ -282,6 +291,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     <div class="hint">Hanya pesanan Lunas. Ketuk salah satu metode untuk menyaring daftar di bawah, ketuk lagi untuk menampilkan semua.</div>
   </div>
   <div class="card">
+    <div class="lgd"><span><i style="background:#1B7F4B"></i>Terkirim</span><span><i style="background:#e3a62b"></i>Belum selesai</span><span><i style="background:#e8590c"></i>Hampir selesai</span><span><i style="background:#c0392b"></i>Terlambat</span></div>
     <div class="tw"><table>
       <thead><tr><th>Nota</th><th>Pelanggan</th><th>Paket</th><th>Total</th><th>Status</th><th></th><th>Selesai</th></tr></thead>
       <tbody id="tb"></tbody>
@@ -783,6 +793,7 @@ function estTick(){
   else if(d<0){c+=' late';x='\u26A0\uFE0F '+b+' \u00b7 terlambat '+fm(m)}
   else if(d<=36e5){c+=' soon';x='\u23F3 '+b+' \u00b7 '+fm(m)+' lagi'}
   if(e.className!==c)e.className=c;
+  const tr=e.closest('tr');if(tr){tr.classList.toggle('late',c.indexOf('late')>0);tr.classList.toggle('soon',c.indexOf('soon')>0)}
   if(e.textContent!==x)e.textContent=x;
  });
 }
@@ -818,7 +829,7 @@ function render(){
  const pmOk=o=>!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter);
  renderPm(sel,td,inP);
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn" data-d="${i}">Selesai</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn" data-d="${i}">Selesai</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan untuk penyaring ini</td></tr>';
  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.d];
@@ -857,7 +868,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-031252';
+const BUILD='20261205-031619';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
