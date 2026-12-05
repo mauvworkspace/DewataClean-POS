@@ -497,11 +497,11 @@ const wOk=o=>!!o.wt||(o.t<WT_CUT&&(o.paid||!!o.dn));
 const waHref=ph=>{const d=String(ph||'').replace(/\D/g,'').replace(/^0/,'62');return d.length>=8?'https://wa.me/'+d:''};
 const paidT=o=>o.pa||o.t;
 const mapOk=o=>/^https?:\/\//i.test(o.map||'');
-let ocOpen=new Set(),ocMenu=null;
+let ocOpen=new Map(),ocMenu=null;
 const closeMenu=()=>{ocMenu=null;document.querySelectorAll('.oc-menu').forEach(m=>m.remove())};
 const ocDetail=(o,i)=>{
  const ed=cnEdit&&cnEdit.t===o.t,wa=waHref(o.phone),has=!!(o.note||o.cn);
- return `<details class="oc-d" data-t="${o.t}"${ocOpen.has(o.t)||ed?' open':''}><summary>Detail &amp; catatan${has?'<i class="oc-dot"></i>':''}</summary><div class="oc-db">${o.phone?`<div>\u{1F4DE} ${wa?`<a class="wan" href="${wa}" target="_blank" rel="noopener">${esc(o.phone)}</a>`:esc(o.phone)}</div>`:''}${o.note?'<div class="cno">Catatan order: '+esc(o.note)+'</div>':''}${ed?`<textarea class="cnx" data-cnx rows="3" maxlength="500" placeholder="Contoh: jas pelanggan ketinggalan, sudah dihubungi"></textarea><div class="cna"><button type="button" class="pri" data-cns="${i}">Simpan catatan</button><button type="button" data-cnc>Batal</button></div>`:`<div class="cnt${o.cn?'':' e'}">${o.cn?esc(o.cn):'Belum ada catatan tambahan'}</div><div class="cna"><button type="button" data-cn="${i}">${o.cn?'Ubah catatan':'Tambah catatan'}</button></div>`}</div></details>`;
+ return `<details class="oc-d" data-t="${o.t}" data-g="${o.dn?1:0}"${ed||(ocOpen.has(o.t)?ocOpen.get(o.t):!o.dn)?' open':''}><summary>Detail &amp; catatan${has?'<i class="oc-dot"></i>':''}</summary><div class="oc-db">${o.phone?`<div>\u{1F4DE} ${wa?`<a class="wan" href="${wa}" target="_blank" rel="noopener">${esc(o.phone)}</a>`:esc(o.phone)}</div>`:''}${o.note?'<div class="cno">Catatan order: '+esc(o.note)+'</div>':''}${ed?`<textarea class="cnx" data-cnx rows="3" maxlength="500" placeholder="Contoh: jas pelanggan ketinggalan, sudah dihubungi"></textarea><div class="cna"><button type="button" class="pri" data-cns="${i}">Simpan catatan</button><button type="button" data-cnc>Batal</button></div>`:`<div class="cnt${o.cn?'':' e'}">${o.cn?esc(o.cn):'Belum ada catatan tambahan'}</div><div class="cna"><button type="button" data-cn="${i}">${o.cn?'Ubah catatan':'Tambah catatan'}</button></div>`}</div></details>`;
 };
 const ocCard=(o,i,n,tot)=>{
  const P=PK[o.pk],w=wOk(o),wa=waHref(o.phone);
@@ -1110,7 +1110,7 @@ function render(){
  $('tb').querySelectorAll('[data-oe]').forEach(e=>e.onclick=()=>{closeMenu();openOe(orders[+e.dataset.oe])});
  $('tb').querySelectorAll('[data-ou]').forEach(e=>e.onclick=()=>{closeMenu();askUndo(orders[+e.dataset.ou])});
  $('tb').querySelectorAll('[data-od]').forEach(e=>e.onclick=()=>{closeMenu();askDel(orders[+e.dataset.od])});
- $('tb').querySelectorAll('details.oc-d').forEach(d=>d.addEventListener('toggle',()=>{const t=+d.dataset.t;if(d.open)ocOpen.add(t);else ocOpen.delete(t)}));
+ $('tb').querySelectorAll('details.oc-d').forEach(d=>d.addEventListener('toggle',()=>{const t=+d.dataset.t,df=d.dataset.g!=='1';if(d.open===df)ocOpen.delete(t);else ocOpen.set(t,d.open)}));
  $('tb').querySelectorAll('[data-cnc]').forEach(e=>e.onclick=()=>{cnEdit=null;render()});
  $('tb').querySelectorAll('[data-cns]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.cns],ta=$('tb').querySelector('[data-cnx]');
@@ -1145,7 +1145,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-214205';
+const BUILD='20261205-214823';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
