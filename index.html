@@ -220,6 +220,28 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .oc-db .cna button{padding:5px 12px;font:600 12.5px inherit;border:1.5px solid var(--pri);border-radius:8px;background:transparent;color:var(--pri);cursor:pointer}
 .oc-db .cna button.pri{background:var(--pri);color:#fff}
 @media(prefers-reduced-motion:reduce){.oc-chip.red{animation:none}}
+
+/* ===== Asisten AI (owner) ===== */
+#aib{position:fixed;right:16px;bottom:18px;z-index:9;width:52px;height:52px;border-radius:50%;border:0;background:linear-gradient(135deg,#7c6bb3,#4b8df8);color:#fff;font-size:24px;box-shadow:0 6px 18px #3b2f6366;cursor:pointer;display:none}
+body.owner #aib{display:block}
+body.locked #aib{display:none}
+#ai{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:flex-end;justify-content:center;z-index:45}
+#ai.on{display:flex}
+#ai .bx{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:16px;max-height:92vh;overflow:auto}
+@media(min-width:721px){#ai{align-items:center;padding:12px}#ai .bx{border-radius:22px}}
+#ai h3{margin:0 0 4px;font-size:17px}
+#aix{float:right;border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer}
+#ait{width:100%;box-sizing:border-box;min-height:110px;font:inherit;font-size:14px;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical}
+.air{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#aip{max-height:64px;border-radius:8px;display:none}
+#aiimg,#aigo{border-radius:10px;padding:9px 14px;font:700 13px inherit;cursor:pointer;border:1.5px solid var(--pri);background:transparent;color:var(--pri)}
+#aigo{background:var(--pri);color:#fff;margin-left:auto}
+#aigo:disabled{opacity:.5}
+#aio{margin-top:12px;font-size:13px}
+#aio .res{background:var(--pale);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+#aio .res b{color:var(--mute);font-weight:600}
+#aio .res i{color:#b3261e;font-style:normal}
+#aif{margin-top:10px;width:100%;border:0;border-radius:12px;padding:12px;background:#1B7F4B;color:#fff;font:700 14px inherit;cursor:pointer}
 </style>
 </head>
 <body class="locked">
@@ -376,6 +398,16 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
   <h3 id="odt" style="color:#b3261e">Hapus nota ini?</h3><p id="odm"></p>
   <div class="row" style="margin-top:14px"><button class="btn dg" id="ody">Ya, hapus permanen</button><button class="btn line" id="odn">Batal</button></div>
 </div></div>
+
+<button type="button" id="aib" aria-label="Asisten AI isi otomatis" title="Isi form dari chat">✨</button>
+<div id="ai" role="dialog" aria-modal="true" aria-labelledby="ait2"><div class="bx">
+<button type="button" id="aix" aria-label="Tutup">×</button>
+<h3 id="ait2">✨ Isi form dari chat</h3>
+<div class="hint">Tempel teks chat pelanggan atau lampirkan screenshot. Hasilnya diisikan ke form Kasir, kamu cek dulu sebelum Buat Nota.</div>
+<textarea id="ait" placeholder="Tempel chat di sini..."></textarea>
+<div class="air"><button type="button" id="aiimg">📎 Gambar</button><img id="aip" alt=""><input type="file" id="aif0" accept="image/*" hidden><button type="button" id="aigo">Baca chat</button></div>
+<div id="aio"></div>
+</div></div>
 <div id="oe" role="dialog" aria-modal="true" aria-labelledby="oet"><div class="bx">
   <h3 id="oet">Edit pesanan (Owner)</h3><p id="oem" style="color:var(--mute);font-size:13px"></p>
   <div id="oef"></div>
@@ -521,7 +553,7 @@ function lock(msg){
  document.body.classList.add('locked');$('rcw').hidden=true;last=null;$('lp').value='';hidePw();$('lerr').textContent=msg||'';$('lu').focus();
 }
 const isOwner=()=>!!(cred&&cred.role==='owner');
-const roleUi=()=>{const e=$('rl');e.textContent=isOwner()?' \u00b7 OWNER':'';e.style.color=isOwner()?'#b3261e':''};
+const roleUi=()=>{document.body.classList.toggle('owner',isOwner());const e=$('rl');e.textContent=isOwner()?' \u00b7 OWNER':'';e.style.color=isOwner()?'#b3261e':''};
 function unlock(){roleUi();document.body.classList.remove('locked');$('lp').value='';hidePw();$('lerr').textContent='';tab(1)}
 async function sync(){
  if(!cred)return;
@@ -610,6 +642,53 @@ function tab(n){
  if(n===2){render();sync()}
 }
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+
+
+// ===== Asisten AI: isi form Kasir dari chat (owner) =====
+let aiImg=null,aiRes=null;
+const aiShow=on=>{$('ai').classList.toggle('on',on);if(on)setTimeout(()=>$('ait').focus(),50)};
+function aiSetImg(f){
+ if(!f||!/^image\//.test(f.type))return;
+ const im=new Image(),u=URL.createObjectURL(f);
+ im.onload=()=>{const s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const d=c.toDataURL('image/jpeg',.85);aiImg=d.split(',')[1];$('aip').src=d;$('aip').style.display='block';URL.revokeObjectURL(u)};
+ im.src=u;
+}
+$('aib').onclick=()=>aiShow(true);
+$('aix').onclick=()=>aiShow(false);
+$('ai').onclick=e=>{if(e.target===$('ai'))aiShow(false)};
+$('aiimg').onclick=()=>$('aif0').click();
+$('aif0').onchange=e=>{aiSetImg(e.target.files[0]);e.target.value=''};
+$('ait').addEventListener('paste',e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(x=>/^image\//.test(x.type));if(it){e.preventDefault();aiSetImg(it.getAsFile())}});
+$('aigo').onclick=async()=>{
+ const text=$('ait').value.trim();
+ if(!text&&!aiImg){$('aio').textContent='Isi teks atau lampirkan gambar dulu.';return}
+ $('aigo').disabled=true;$('aio').textContent='Membaca chat...';
+ try{
+  const r=await api('aiparse',{text,img:aiImg,mime:'image/jpeg'},60000);
+  if(!r.ok){const m={nokey:'Kunci Gemini belum dipasang di Apps Script (GEMINI_KEY).',quota:'Kuota gratis Gemini habis, coba lagi nanti.',forbidden:'Hanya owner.',toobig:'Gambar terlalu besar.',parse:'Jawaban AI tidak terbaca, coba lagi.',fetch:'Gagal menghubungi Gemini.'};
+   $('aio').textContent=m[r.error]||('Gagal: '+r.error);return}
+  aiRes=r.data;aiRender();
+ }catch(e){$('aio').textContent='Gagal terhubung ('+e.message+'). Cek koneksi atau deploy Code.gs terbaru.'}
+ finally{$('aigo').disabled=false}
+};
+function aiRender(){
+ const d=aiRes,P=d.pk?PK[d.pk].n:'';
+ const row=(k,v,warn)=>`<b>${k}</b><span>${v?esc(v):'<i>'+(warn||'tidak ada')+'</i>'}</span>`;
+ $('aio').innerHTML='<div class="res">'+row('Nama',d.name,'cek')+row('WhatsApp',d.phone,'cek')+row('Lokasi',d.loc,'cek')+row('Paket',P,'pilih manual')+row('Pickup',d.pu,'isi manual / secepatnya')+row('Catatan',d.note)+row('Bayar',d.pay,'belum disebut')+'</div><button type="button" id="aif">Isi ke form Kasir</button>';
+ $('aif').onclick=aiFill;
+}
+function aiFill(){
+ const d=aiRes;tab(1);
+ if(d.pk){const b=$('pk').querySelector('[data-k="'+d.pk+'"]');if(b)b.click()}
+ if(d.name)$('nm').value=d.name;
+ if(d.phone)$('ph').value=d.phone;
+ if(d.loc)$('lc').value=d.loc;
+ if(d.note)$('nt').value=d.note;
+ if(d.pu){const [h,m]=d.pu.split(':');$('puh').value=String(+h).padStart(2,'0');$('pum').value=m;$('puh').dispatchEvent(new Event('change'))}
+ calc();aiShow(false);$('ait').value='';aiImg=null;$('aip').style.display='none';
+ toast('Form terisi. Cek dulu: berat, asal pelanggan'+(d.pu?'':', jam pickup')+(d.pay?' (bayar: '+d.pay+')':'')+'.');
+}
 
 function drawPk(){
  const bt=([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' '+v.u:''}</span></button>`;
@@ -1145,7 +1224,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-214823';
+const BUILD='20261205-220751';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
