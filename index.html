@@ -212,6 +212,18 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
  #tb td.empty{grid-column:1/-1;grid-area:auto}
  #tb tr:has(td.empty){display:block}
 }
+/* Layar lebar: isi kartu disusun mendatar (seperti tabel) supaya ringkas, tetap berbentuk bubble */
+@media(min-width:721px){
+ #tb tr.on{grid-template-columns:1.4fr 1.2fr .95fr .95fr 1.05fr .9fr;grid-template-areas:"a b c e d g" "a b c f d g";gap:4px 10px;padding:14px 12px 10px}
+ #tb td:nth-child(3){font-size:15px}
+ #tb td:nth-child(5){text-align:left;font-size:15px;align-self:end}
+ #tb td:nth-child(6){text-align:left;align-self:start}
+ #tb td:nth-child(7){align-self:start}
+ #tb td:nth-child(8){align-self:center;justify-self:end}
+ #tb td:nth-child(3),#tb td:nth-child(4),#tb td:nth-child(5),#tb td:nth-child(6),#tb td:nth-child(7),#tb td:nth-child(8){border-left:1px dashed var(--line)!important;padding-left:10px!important}
+ #tb td:nth-child(5),#tb td:nth-child(6){border-left:1px dashed var(--line)!important}
+ #tb tr.nr{padding-top:0}
+}
 @media(max-width:480px){#pmb{grid-template-columns:repeat(2,1fr)}.sum{gap:6px}.sum div{padding:8px}.sum small{font-size:11px}.sum b{font-size:13px;white-space:nowrap}.sum input[type=date]{font-size:11px;padding:3px 4px}}
 .lunas{color:var(--ok);font-weight:700}.belum{color:var(--warn);font-weight:700}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
@@ -1124,7 +1136,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-133053';
+const BUILD='20261205-133907';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
