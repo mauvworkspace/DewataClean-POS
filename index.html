@@ -44,6 +44,7 @@ nav button[aria-selected="true"]{background:var(--pri);color:var(--onpri);border
 main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
 section[hidden]{display:none}
 [hidden]{display:none!important}
+body:has(#oe.on) #clk,body:has(#od.on) #clk{display:none}
 #clk{position:fixed;left:10px;bottom:10px;z-index:40;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 body.locked #clk{display:none}
 #clk div{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:12px;box-shadow:0 4px 14px rgba(59,47,99,.25);color:#fff;font-variant-numeric:tabular-nums}
@@ -213,6 +214,25 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 .ck input{width:auto}
 #cf,#cs{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 #cf.on,#cs.on{display:flex}
+#oe,#od{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:12px;z-index:12}
+#oe.on,#od.on{display:flex}
+#oe .bx{background:var(--card);border-radius:22px;padding:18px;max-width:760px;width:100%;max-height:94vh;overflow:auto;box-shadow:0 12px 40px #3b2f6366}
+#od .bx{background:var(--card);border-radius:22px;padding:22px;max-width:380px;width:100%;box-shadow:0 12px 40px #3b2f6366}
+#oe h3,#od h3{margin:0 0 6px;font:700 20px Outfit,system-ui,sans-serif;color:var(--pri)}
+.oeg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.oeg .full{grid-column:1/-1}
+.oeg label{display:block;margin:0 0 3px;font-size:12px;color:var(--mute)}
+.oeg input,.oeg select,.oeg textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:0}
+.oeg input[type=checkbox]{width:auto;margin-right:8px}
+.oeh{font-weight:800;color:var(--pri);margin:16px 0 8px;font-size:12px;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:4px}
+.oeb{position:sticky;bottom:-18px;background:var(--card);padding:12px 0 2px;display:flex;gap:8px;margin-top:14px}
+.oeb .btn{flex:1}
+.btn.dg{background:#b3261e;color:#fff;box-shadow:none}
+.cna.own{margin-top:2px}
+.cna.own button{border-color:var(--pri);font-weight:700}
+.cna.own button.dg{border-color:#b3261e;color:#b3261e;background:#fff}
+.oemn{font-size:12px;color:#b3261e;margin-top:3px}
+@media(max-width:560px){.oeg{grid-template-columns:1fr}}
 #cf .bx,#cs .bx{background:var(--card);border-radius:22px;padding:22px;max-width:360px;width:100%;box-shadow:0 12px 40px #3b2f6366}
 #cf h3,#cs h3{margin:0 0 6px;font:700 20px Outfit,system-ui,sans-serif;color:var(--pri)}
 #cf p,#cs p{margin:0;color:var(--ink);line-height:1.5}
@@ -240,7 +260,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 <header>
   <div class="hb"><img src="logokecil.png" alt="Dewata Clean"><div>
     <h1>Dewata Clean Laundry</h1>
-    <p>Kasir laundry express 24 jam, Bali<span id="sy"></span></p>
+    <p>Kasir laundry express 24 jam, Bali<span id="sy"></span><b id="rl"></b></p>
   </div></div>
   <button type="button" id="out">Keluar</button>
 </header>
@@ -371,6 +391,15 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
   <h3 id="cst">Pesanan sudah selesai?</h3><p id="csm"></p>
   <div class="row" style="margin-top:14px"><button class="btn dn" id="csy">Ya, sudah selesai diantar</button><button class="btn line" id="csn">Batal</button></div>
 </div></div>
+<div id="od" role="dialog" aria-modal="true" aria-labelledby="odt"><div class="bx">
+  <h3 id="odt" style="color:#b3261e">Hapus nota ini?</h3><p id="odm"></p>
+  <div class="row" style="margin-top:14px"><button class="btn dg" id="ody">Ya, hapus permanen</button><button class="btn line" id="odn">Batal</button></div>
+</div></div>
+<div id="oe" role="dialog" aria-modal="true" aria-labelledby="oet"><div class="bx">
+  <h3 id="oet">Edit pesanan (Owner)</h3><p id="oem" style="color:var(--mute);font-size:13px"></p>
+  <div id="oef"></div>
+  <div class="oeb"><button class="btn" id="oes" style="margin:0">Simpan perubahan</button><button class="btn line" id="oec" style="margin:0">Batal</button></div>
+</div></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -489,7 +518,7 @@ const paidT=o=>o.pa||o.t;
 const locHtml=o=>(o.loc?`<div class="lcn">\u{1F4CD} ${esc(o.loc)}</div>`:'')+(/^https?:\/\//i.test(o.map||'')?`<a class="mpl" href="${esc(o.map)}" target="_blank" rel="noopener">\u{1F5FA}\uFE0F Buka Maps</a>`:'');
 const cnRow=(o,i)=>{
  const ed=cnEdit&&cnEdit.t===o.t;
- return `<tr class="nr ${o.dn?'rd':'rp'}"><td colspan="7"><div class="cnb"><div class="cnh">\u{1F4DD} CATATAN</div>${o.note?'<div class="cno">Catatan order: '+esc(o.note)+'</div>':''}${ed?`<textarea class="cnx" data-cnx rows="3" maxlength="500" placeholder="Contoh: jas pelanggan ketinggalan, sudah dihubungi"></textarea><div class="cna"><button type="button" class="pri" data-cns="${i}">Simpan catatan</button><button type="button" data-cnc>Batal</button></div>`:`<div class="cnt${o.cn?'':' e'}">${o.cn?esc(o.cn):'Belum ada catatan tambahan'}</div><div class="cna"><button type="button" data-cn="${i}">${o.cn?'Ubah catatan':'Tambah catatan'}</button></div>`}</div></td></tr>`;
+ return `<tr class="nr ${o.dn?'rd':'rp'}"><td colspan="7"><div class="cnb"><div class="cnh">\u{1F4DD} CATATAN</div>${o.note?'<div class="cno">Catatan order: '+esc(o.note)+'</div>':''}${ed?`<textarea class="cnx" data-cnx rows="3" maxlength="500" placeholder="Contoh: jas pelanggan ketinggalan, sudah dihubungi"></textarea><div class="cna"><button type="button" class="pri" data-cns="${i}">Simpan catatan</button><button type="button" data-cnc>Batal</button></div>`:`<div class="cnt${o.cn?'':' e'}">${o.cn?esc(o.cn):'Belum ada catatan tambahan'}</div><div class="cna"><button type="button" data-cn="${i}">${o.cn?'Ubah catatan':'Tambah catatan'}</button></div>`}${isOwner()?`<div class="cna own"><button type="button" data-oe="${i}">\u270F\uFE0F Edit (Owner)</button><button type="button" class="dg" data-od="${i}">\u{1F5D1}\uFE0F Hapus nota</button></div>`:''}</div></td></tr>`;
 };
 const clean=o=>({cn:o.cn||'',pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
@@ -500,7 +529,9 @@ function lock(msg){
  cred=null;try{sessionStorage.removeItem('dcl-cred')}catch(e){}
  document.body.classList.add('locked');$('rcw').hidden=true;last=null;$('lp').value='';hidePw();$('lerr').textContent=msg||'';$('lu').focus();
 }
-function unlock(){document.body.classList.remove('locked');$('lp').value='';hidePw();$('lerr').textContent='';tab(1)}
+const isOwner=()=>!!(cred&&cred.role==='owner');
+const roleUi=()=>{const e=$('rl');e.textContent=isOwner()?' \u00b7 OWNER':'';e.style.color=isOwner()?'#b3261e':''};
+function unlock(){roleUi();document.body.classList.remove('locked');$('lp').value='';hidePw();$('lerr').textContent='';tab(1)}
 async function sync(){
  if(!cred)return;
  if(syncing){again=true;return}
@@ -551,7 +582,7 @@ $('lf').onsubmit=async e=>{
  err.textContent='';b.disabled=true;b.textContent='Memeriksa...';
  try{
   const r=await api('login',{u,p});
-  if(r.ok){cred={u,p};try{sessionStorage.setItem('dcl-cred',JSON.stringify(cred))}catch(x){}unlock();sync()}
+  if(r.ok){cred={u,p,role:r.role||'kasir'};try{sessionStorage.setItem('dcl-cred',JSON.stringify(cred))}catch(x){}unlock();sync()}
   else if(r.error==='server')err.textContent='Server mengalami error'+(r.detail?' ('+r.detail+')':'')+'. Coba lagi sebentar lagi, atau hubungi pemilik.';
   else{$('lp').value='';$('lp').focus();err.textContent=r.error==='locked'?'Terlalu banyak percobaan salah. Coba lagi beberapa menit lagi.':'Username atau password salah.'}
  }catch(x){
@@ -579,7 +610,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden)sync()},45000);
 // Tab Pemasukan dibuka: muat ulang dari Sheet tiap 8 detik agar Hari ini, Bulan ini, Belum dibayar dan daftar selalu mengikuti Sheet
 setInterval(()=>{if(!document.hidden&&cred&&!$('p2').hidden)sync()},8000);
-if(cred){document.body.classList.remove('locked');setSt(true);sync()}
+if(cred){document.body.classList.remove('locked');roleUi();setSt(true);sync()}
 
 function tab(n){
  $('p1').hidden=n!==1;$('p2').hidden=n!==2;
@@ -872,6 +903,112 @@ function askDone(o,yes){
  document.addEventListener('keydown',kd);
  c.classList.add('on');
 }
+// ===== OWNER: hapus nota dan edit semua kolom =====
+function askDel(o){
+ if(!isOwner())return;
+ const c=$('od'),close=()=>{c.classList.remove('on');document.removeEventListener('keydown',kd)};
+ const kd=ev=>{if(ev.key==='Escape')close()};
+ $('odm').textContent=o.no+' atas nama '+o.name+' ('+rp(o.total)+') akan dihapus permanen dari aplikasi dan Google Sheet. Tidak bisa dibatalkan.';
+ $('odn').onclick=close;c.onclick=ev=>{if(ev.target===c)close()};
+ $('ody').onclick=async()=>{
+  $('ody').disabled=true;
+  try{
+   const r=await api('delete',{t:o.t});
+   if(!r.ok)throw r;
+   orders=orders.filter(x=>x.t!==o.t);persist();
+   if(last&&last.t===o.t){$('rcw').hidden=true;last=null}
+   close();render();setSt();toast('Nota '+o.no+' dihapus');
+  }catch(x){close();toast(oeErr(x))}
+  finally{$('ody').disabled=false}
+ };
+ document.addEventListener('keydown',kd);c.classList.add('on');
+}
+const oeErr=x=>{const e=x&&(x.error||x.message);return e==='forbidden'?'Hanya owner yang boleh':e==='unknown_action'?'Apps Script belum diperbarui (pasang Code.gs terbaru)':e==='server'?'Gagal: '+(x.detail||'server'):e==='offline'||e==='network'||e==='timeout'?'Tidak ada koneksi, coba lagi':'Gagal: '+e};
+const toLoc=ms=>ms>0?new Date(ms+288e5).toISOString().slice(0,16):'';
+const fromLoc=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(v||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-288e5:0};
+let oeO=null,oeMan=false;
+const oq=id=>$('oe_'+id);
+function oeCalc(){
+ if(oeMan)return;
+ const pk=oq('pk').value,P=PK[pk],q=P.pt?(R1(+oq('cl').value+ +oq('tr').value)||+oq('qty').value||0):(+oq('qty').value||0);
+ oq('total').value=tot(pk,q,+oq('price').value||0,P.dl?(+oq('km').value||0):0,Math.round(+oq('ds').value||0));
+}
+function oeUi(){
+ const P=PK[oq('pk').value];
+ document.querySelectorAll('#oef [data-vp]').forEach(e=>e.hidden=!P.pt);
+ document.querySelectorAll('#oef [data-nvp]').forEach(e=>e.hidden=!!P.pt);
+ document.querySelectorAll('#oef [data-dl]').forEach(e=>e.hidden=!P.dl);
+ $('oe_qul').textContent='Jumlah ('+P.u+')';
+}
+function openOe(o){
+ if(!isOwner())return;
+ oeO=o;
+ const opt=(arr,cur)=>arr.map(v=>'<option'+(v===cur?' selected':'')+'>'+esc(v)+'</option>').join('');
+ const srcs=SRCS.slice();if(o.src&&srcs.indexOf(o.src)<0)srcs.push(o.src);
+ const f=(id,lab,inp,cls,attr)=>'<div class="'+(cls||'')+'" '+(attr||'')+'><label for="oe_'+id+'">'+lab+'</label>'+inp+'</div>';
+ const I=(id,type,val,extra)=>'<input id="oe_'+id+'" type="'+type+'" value="'+esc(val==null?'':String(val))+'" '+(extra||'')+'>';
+ $('oem').textContent=o.no+' · dibuat '+fd(o.t)+'. Nomor nota dan tanggal nota adalah kunci pesanan dan tidak diubah.';
+ $('oef').innerHTML=
+ '<div class="oeh">Pelanggan</div><div class="oeg">'+
+  f('no','No. Nota',I('no','text',o.no,'maxlength="30"'))+f('name','Nama pelanggan',I('name','text',o.name,'maxlength="60"'))+
+  f('phone','WhatsApp',I('phone','text',o.phone,'maxlength="25" inputmode="tel"'))+
+  f('src','Asal pelanggan','<select id="oe_src"><option value="">-</option>'+opt(srcs,o.src||'')+'</select>')+
+ '</div><div class="oeh">Paket dan harga</div><div class="oeg">'+
+  f('pk','Paket','<select id="oe_pk">'+Object.keys(PK).map(k=>'<option value="'+k+'"'+(k===o.pk?' selected':'')+'>'+esc(PK[k].n)+'</option>').join('')+'</select>','full')+
+  '<div data-nvp><label for="oe_qty" id="oe_qul">Jumlah</label>'+I('qty','number',o.qty,'step="any" min="0" inputmode="decimal"')+'</div>'+
+  '<div data-vp hidden><label for="oe_cl">Kantong CLEAN (kg)</label>'+I('cl','number',o.cl||'','step="any" min="0" inputmode="decimal"')+'</div>'+
+  '<div data-vp hidden><label for="oe_tr">Kantong TREATMENT (kg)</label>'+I('tr','number',o.tr||'','step="any" min="0" inputmode="decimal"')+'</div>'+
+  '<div data-vp hidden><label for="oe_prop">Properti</label>'+I('prop','text',o.prop||'','maxlength="40"')+'</div>'+
+  '<div data-vp hidden><label for="oe_room">Kamar</label>'+I('room','text',o.room||'','maxlength="30"')+'</div>'+
+  f('price','Harga satuan (Rp)',I('price','number',o.price,'min="0" step="any" inputmode="numeric"'))+
+  '<div data-dl hidden><label for="oe_km">Jarak antar (km)</label>'+I('km','number',o.km||'','min="0" step="0.1" inputmode="decimal"')+'</div>'+
+  f('ds','Diskon (Rp)',I('ds','number',o.ds||'','min="0" step="any" inputmode="numeric"'))+
+  f('total','Total (Rp)',I('total','number',o.total,'min="0" step="any" inputmode="numeric"')+'<div class="oemn" id="oe_mn" hidden>Total diubah manual. <a href="#" id="oe_auto">Hitung ulang otomatis</a></div>')+
+ '</div><div class="oeh">Pembayaran dan status</div><div class="oeg">'+
+  f('paid','Status bayar','<select id="oe_paid"><option value="0"'+(o.paid?'':' selected')+'>Belum lunas</option><option value="1"'+(o.paid?' selected':'')+'>Lunas</option></select>')+
+  f('pay','Metode pembayaran','<select id="oe_pay">'+opt(['Tunai','QRIS','Transfer'],o.pay||'Tunai')+'</select>')+
+  f('pa','Waktu lunas (WITA)',I('pa','datetime-local',toLoc(o.pa||(o.paid?o.t:0))))+
+  f('dn','Waktu terkirim (WITA, kosong = belum)',I('dn','datetime-local',toLoc(o.dn)))+
+  '<div class="full"><label style="display:flex;align-items:center;font-size:14px;color:var(--ink)"><input id="oe_wt" type="checkbox"'+(wOk(o)?' checked':'')+'>Sudah ditimbang</label></div>'+
+ '</div><div class="oeh">Jadwal</div><div class="oeg">'+
+  f('pu','Jam pickup',I('pu','time',o.pu||''))+f('rd','Estimasi selesai (jam)',I('rd','time',o.rd||''))+f('pd','Tanggal pickup',I('pd','date',o.pd||''))+
+ '</div><div class="oeh">Lokasi dan catatan</div><div class="oeg">'+
+  f('loc','Lokasi',I('loc','text',o.loc||'','maxlength="200"'),'full')+f('map','Link Google Maps',I('map','url',o.map||'','maxlength="300"'),'full')+
+  f('note','Catatan order','<textarea id="oe_note" rows="2" maxlength="200">'+esc(o.note||'')+'</textarea>','full')+
+  f('cn','Catatan tambahan','<textarea id="oe_cn" rows="3" maxlength="500">'+esc(o.cn||'')+'</textarea>','full')+
+ '</div>';
+ const auto=tot(o.pk,o.qty,o.price,o.km,o.ds||0);oeMan=auto!==o.total;$('oe_mn').hidden=!oeMan;
+ ['qty','cl','tr','price','km','ds'].forEach(i=>oq(i).oninput=()=>{oeCalc()});
+ oq('pk').onchange=()=>{oq('price').value=PK[oq('pk').value].p;oeUi();oeCalc()};
+ oq('total').oninput=()=>{oeMan=true;$('oe_mn').hidden=false};
+ $('oe_auto').onclick=ev=>{ev.preventDefault();oeMan=false;$('oe_mn').hidden=true;oeCalc()};
+ oeUi();
+ const c=$('oe'),close=()=>{c.classList.remove('on');document.removeEventListener('keydown',kd);oeO=null};
+ const kd=ev=>{if(ev.key==='Escape')close()};
+ $('oec').onclick=close;
+ $('oes').onclick=async()=>{
+  const g=id=>oq(id).value,pk=g('pk'),P=PK[pk];
+  const fo={no:g('no').trim(),name:g('name').trim(),phone:g('phone').trim(),src:g('src'),pk,
+   qty:+g('qty')||0,cl:P.pt?+g('cl')||0:0,tr:P.pt?+g('tr')||0:0,prop:g('prop').trim(),room:g('room').trim(),
+   price:+g('price')||0,km:P.dl?+g('km')||0:0,ds:Math.round(+g('ds')||0),total:g('total')===''?'':Math.round(+g('total')),
+   paid:g('paid')==='1',pay:g('pay'),pa:fromLoc(g('pa')),dn:fromLoc(g('dn')),wt:oq('wt').checked,
+   pu:g('pu'),rd:g('rd'),pd:g('pd'),loc:g('loc').trim(),map:g('map').trim(),note:g('note').trim(),cn:g('cn').trim()};
+  if(!fo.no){toast('Nomor nota tidak boleh kosong');return}
+  if(!fo.name){toast('Nama pelanggan tidak boleh kosong');return}
+  if(P.pt?!(fo.cl+fo.tr>0||fo.qty>0):!(fo.qty>0)){toast('Jumlah harus lebih dari 0');return}
+  if(!(fo.price>=0)||!(fo.total===''||fo.total>=0)){toast('Harga atau total tidak valid');return}
+  if(fo.paid&&!fo.pa)fo.pa=oeO.t;
+  const b=$('oes');b.disabled=true;b.textContent='Menyimpan...';
+  try{
+   const r=await api('adminsave',{t:oeO.t,f:fo});
+   if(!r.ok)throw r;
+   const o2=oeO;Object.assign(o2,r.order,{s:1});delete o2.wq;delete o2.wdn;delete o2.wcn;
+   persist();close();render();setSt();toast('Perubahan disimpan');
+  }catch(x){toast(oeErr(x))}
+  finally{b.disabled=false;b.textContent='Simpan perubahan'}
+ };
+ document.addEventListener('keydown',kd);c.classList.add('on');
+}
 // Penanda estimasi selesai: mendekati (60 menit lagi) berdenyut oranye, lewat dari estimasi muncul peringatan merah.
 // Hanya untuk pesanan yang belum ditandai Selesai (tombol hijau Selesai di tiap pesanan).
 const fm=m=>m>=60?Math.floor(m/60)+' j '+(m%60)+' mnt':m+' mnt';
@@ -939,6 +1076,8 @@ function render(){
  });
  if(cnEdit){const ta=$('tb').querySelector('[data-cnx]');if(ta){ta.value=cnEdit.v;ta.oninput=()=>{cnEdit.v=ta.value};if(cnFocus){ta.focus();try{ta.setSelectionRange(cnSel[0],cnSel[1])}catch(e){}}}}
  $('tb').querySelectorAll('[data-cn]').forEach(e=>e.onclick=()=>{const o=orders[+e.dataset.cn];cnEdit={t:o.t,orig:o.cn||'',v:o.cn||''};cnFocus=true;cnSel=[(o.cn||'').length,(o.cn||'').length];render()});
+ $('tb').querySelectorAll('[data-oe]').forEach(e=>e.onclick=()=>openOe(orders[+e.dataset.oe]));
+ $('tb').querySelectorAll('[data-od]').forEach(e=>e.onclick=()=>askDel(orders[+e.dataset.od]));
  $('tb').querySelectorAll('[data-cnc]').forEach(e=>e.onclick=()=>{cnEdit=null;render()});
  $('tb').querySelectorAll('[data-cns]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.cns],ta=$('tb').querySelector('[data-cnx]');
@@ -972,7 +1111,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-092836';
+const BUILD='20261205-124822';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
