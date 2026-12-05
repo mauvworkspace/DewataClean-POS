@@ -224,6 +224,24 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
  #tb td:nth-child(5),#tb td:nth-child(6){border-left:1px dashed var(--line)!important}
  #tb tr.nr{padding-top:0}
 }
+/* Versi ringkas kartu pesanan */
+.cnb{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px}
+.cna{display:contents}
+.cnh{font-size:10.5px}
+.cno{font-size:12px}
+.cnt{flex:1 1 200px;padding:3px 8px;font-size:12.5px;border-left-width:3px}
+.cnx{flex:1 1 100%;font-size:13px;padding:6px}
+.cnb button{padding:3px 10px!important;font-size:12px!important;border-radius:8px!important;min-height:0!important;line-height:1.3}
+#tb tr.nr td{padding:3px 4px!important}
+#tb tr.nr{padding:0 12px 8px!important;margin-bottom:16px!important}
+#tb tr.on{padding-top:16px!important;padding-bottom:6px!important;row-gap:2px!important}
+#tb td.c1 .g{margin:0}
+#tb td.c1 small,#tb td.c1 .lb{font-size:12px}
+#tb td:nth-child(7) button{padding:4px 11px!important;font-size:13px!important}
+#tb button.bigdn{padding:10px 14px!important;font-size:14px!important}
+#tb .cnm{font-size:16px}
+#tb .nn{font-size:15px}
+
 @media(max-width:480px){#pmb{grid-template-columns:repeat(2,1fr)}.sum{gap:6px}.sum div{padding:8px}.sum small{font-size:11px}.sum b{font-size:13px;white-space:nowrap}.sum input[type=date]{font-size:11px;padding:3px 4px}}
 .lunas{color:var(--ok);font-weight:700}.belum{color:var(--warn);font-weight:700}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
@@ -1157,7 +1175,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-134538';
+const BUILD='20261205-134852';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
