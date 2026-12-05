@@ -251,7 +251,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     <select id="src"></select>
     <label for="lc" id="lcl">Lokasi (wajib)</label>
     <input id="lc" maxlength="200" autocomplete="off" required placeholder="Contoh: Rhe Nest Hotel Nusa Dua">
-    <label for="mp">Link Google Maps (opsional)</label>
+    <label for="mp" id="mpl">Link Google Maps (opsional)</label>
     <input id="mp" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://maps.app.goo.gl/...">
     <div id="dkw" hidden>
       <label for="dk">Jarak antar</label>
@@ -574,7 +574,8 @@ function ptUi(){
  $('ptw').hidden=!pt;$('puw').hidden=pt;$('wbl').hidden=pt||-new Date().getTimezoneOffset()===480;$('tzn').hidden=pt;
  $('srl').hidden=pt;$('src').hidden=pt;
  $('qty').readOnly=pt;
- $('lcl').textContent=pt?'Lokasi (opsional)':'Lokasi (wajib)';
+ $('lcl').textContent='Lokasi (wajib)';
+ ['lcl','lc','mpl','mp'].forEach(i=>$(i).hidden=pt);if(pt){$('lc').value='';$('mp').value=''}
  if(pt){
   const p=PROPS[$('pp').value]||{};
   $('pph').textContent=p.bag?'Kantong '+p.bag+', PIC '+p.pic+'. '+(PT_AUTO?p.rule+'. ':'')+'Barang bernoda tetap di kantong TREATMENT, kirim foto.':'';
@@ -920,7 +921,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-075136';
+const BUILD='20261205-081052';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
