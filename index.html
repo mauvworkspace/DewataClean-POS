@@ -316,7 +316,6 @@ function buildReport(o){
  const P=PK[o.pk],L=['\u{1F3F7}\uFE0F '+o.no,'\u{1F4C5} '+fdR(o.t),'\u{1F464} '+o.name];
  if(o.phone)L.push('\u{1F4F1} '+o.phone);
  if(P.pt){L.push('\u{1F3E2} '+(o.prop||'-')+(o.room?' | Kamar '+o.room:''),'\u{1F9FA} CLEAN: '+(o.cl||0)+' kg | TREATMENT: '+(o.tr||0)+' kg')}
- if(o.src)L.push('\u{1F50E} Asal: '+o.src);
  L.push('','\u{1F4CB} Layanan: '+P.n,'\u{1F4E6} Jumlah: '+o.qty+' '+P.u+(bq(o.pk,o.qty)!==o.qty?' (ditagih '+bq(o.pk,o.qty)+' '+P.u+')':''));
  if(P.dl&&o.km>0)L.push('\u{1F69A} Jarak antar: '+o.km+' km'+(fee(o.pk,o.km)?', biaya antar '+rp(fee(o.pk,o.km)).replace('Rp ','Rp'):' (gratis)'));
  L.push('','\u{1F4B0} '+rp(o.total).replace('Rp ','Rp')+' | '+(o.paid?'\u{1F7E2} Lunas':'\u{1F534} Belum Bayar'));
@@ -757,7 +756,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261204-213510';
+const BUILD='20261204-220524';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
