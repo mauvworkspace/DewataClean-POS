@@ -177,6 +177,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 .srw input:focus{outline:0;border-color:var(--pri)}
 .srw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;line-height:1;color:var(--mute);cursor:pointer;padding:2px 8px}
 .srn{font-size:12px;color:var(--mute);margin:0 0 8px}
+.sn{display:inline-block;min-width:22px;box-sizing:border-box;margin-right:7px;padding:1px 7px;border-radius:99px;background:var(--pri);color:#fff;font-size:12px;font-weight:800;text-align:center;vertical-align:2px}
 .lcn{margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--ink);word-break:break-word}
 .mpl{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--pri);text-decoration:none;border:1px solid var(--pri);border-radius:8px;padding:2px 8px}
 .mpl:active{opacity:.6}
@@ -1050,6 +1051,8 @@ const PMN={Tunai:['tn','Tunai'],QRIS:['qr','QRIS'],Transfer:['tf','Transfer'],La
 const pmv=o=>PMN[o.pay]&&o.pay!=='Lainnya'?o.pay:'Lainnya';
 let cnEdit=null,cnFocus=false,cnSel=[0,0];
 function render(){
+ const seqMap=new Map(orders.slice().sort((a,b)=>a.t-b.t).map((x,k)=>[x.t,k+1]));
+ const seqOf=o=>seqMap.get(o.t)||0;
  const cta=cnEdit&&$('tb').querySelector('[data-cnx]');
  if(cta){cnEdit.v=cta.value;cnFocus=document.activeElement===cta;cnSel=[cta.selectionStart,cta.selectionEnd]}
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
@@ -1062,7 +1065,7 @@ function render(){
  const pmOk=o=>srOk(o)&&(!pmFilter||(pmFilter==='Belum'?!o.paid:(o.paid&&inP(o)&&pmv(o)===pmFilter)));
  $('sqc').hidden=!sq;
  renderPm(sel,td,inP);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="on ${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${wOk(o)?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td><b class="cnm">${esc(o.name)}</b>${waLink(o.phone)}${locHtml(o)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${wOk(o)?'ok':'no'}">${wOk(o)?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${wOk(o)?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${wOk(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>${cnRow(o,i)}`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="on ${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn"><span class="sn" title="Pesanan ke-${seqOf(o)} dari ${orders.length}">${seqOf(o)}</span>${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${wOk(o)?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td><b class="cnm">${esc(o.name)}</b>${waLink(o.phone)}${locHtml(o)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${wOk(o)?'ok':'no'}">${wOk(o)?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${wOk(o)?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${wOk(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>${cnRow(o,i)}`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  {const sn=orders.filter(pmOk).length,e=$('srn');e.hidden=!sq;e.textContent=sn+' pesanan ditemukan'}
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan untuk penyaring ini</td></tr>';
  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{
@@ -1114,7 +1117,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-125410';
+const BUILD='20261205-131500';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
