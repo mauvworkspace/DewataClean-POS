@@ -144,11 +144,11 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 .cnx{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1.5px solid var(--pri);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
 .cna{display:flex;gap:6px;flex-wrap:wrap}
 .cna button.pri{background:var(--pri);color:#fff}
-#tb td:first-child{border-left:7px solid transparent}
-#tb tr.rd td:first-child{border-left-color:#1B7F4B}
-#tb tr.rp td:first-child{border-left-color:#e3a62b}
-#tb tr.rp.soon td:first-child{border-left-color:#e8590c}
-#tb tr.rp.late td:first-child{border-left-color:#c0392b}
+#tb td.c1,#tb tr.nr td{border-left:7px solid transparent}
+#tb tr.rd td.c1,#tb tr.rd.nr td{border-left-color:#1B7F4B}
+#tb tr.rp td.c1,#tb tr.rp.nr td{border-left-color:#e3a62b}
+#tb tr.rp.soon td.c1,#tb tr.rp.soon.nr td{border-left-color:#e8590c}
+#tb tr.rp.late td.c1,#tb tr.rp.late.nr td{border-left-color:#c0392b}
 .lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0 0 10px}
 .lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 #tb td:not(:last-child){border-right:1px solid var(--line)}
@@ -160,14 +160,17 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 #tb .lb{color:var(--mute);font-size:12px}
 #tb .pv{font-size:14px}
 #tb .g+.g{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
-#tb td:nth-child(7){min-width:90px}
-#tb td:nth-child(2){min-width:118px}
-#tb td:nth-child(3){min-width:72px}
-#tb td:nth-child(4){white-space:nowrap}
-#tb td:nth-child(6) button{white-space:nowrap}
+#tb td:nth-child(8){min-width:90px}
+#tb td:nth-child(3){min-width:118px}
+#tb td:nth-child(4){min-width:72px}
+#tb td:nth-child(5){white-space:nowrap}
+#tb td:nth-child(7) button{white-space:nowrap}
 #tb td.c1{min-width:128px}
 #tb td.dnc{padding-right:6px}
 #tb td+td{padding-left:7px;padding-right:4px}
+#tb td.c1{padding-left:10px}
+#tb td.sq .sn{margin:0}
+#tb td.sq{width:38px;min-width:38px;padding:12px 6px 0 0;border:0!important;vertical-align:top;text-align:right}
 #tb button.bigdn{padding:14px 4px;min-width:0;font-size:15px}
 .wan{display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:#1B7F4B;text-decoration:none;border-bottom:1px dashed #1B7F4B}
 .wan:active{opacity:.6}
@@ -192,16 +195,19 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
  #tb tr.rp.late{border-left-color:#c0392b}
  #tb tr.on{margin-bottom:0;border-bottom:0;border-radius:16px 16px 0 0}
  #tb tr.nr{display:block;margin-top:0;padding:0 12px 12px;border-top:0;border-radius:0 0 16px 16px}
- #tb td:first-child{border-left:0!important}
+ #tb td.c1,#tb tr.nr td{border-left:0!important}
+ #tb tr.on{position:relative;padding-top:20px;margin-top:6px}
+ #tb td.sq{position:absolute;left:-9px;top:-13px;z-index:2}
+ #tb td.sq .sn{margin:0;font-size:14px;min-width:28px;padding:3px 9px;box-shadow:0 2px 6px #3b2f6355}
  #tb td{display:block;border:0!important;padding:0!important;min-width:0!important}
- #tb td:nth-child(1){grid-area:a}
- #tb td:nth-child(2){grid-area:b;font-weight:700;font-size:16px}
+ #tb td:nth-child(2){grid-area:a}
+ #tb td:nth-child(3){grid-area:b;font-weight:700;font-size:16px}
  #tb .cnm{font-size:18px}
- #tb td:nth-child(3){grid-area:c}
- #tb td:nth-child(4){grid-area:e;text-align:right;font-weight:700;font-size:16px}
- #tb td:nth-child(5){grid-area:f;text-align:right}
- #tb td:nth-child(6){grid-area:d;align-self:center}
- #tb td:nth-child(7){grid-area:g;align-self:end;min-width:96px}
+ #tb td:nth-child(4){grid-area:c}
+ #tb td:nth-child(5){grid-area:e;text-align:right;font-weight:700;font-size:16px}
+ #tb td:nth-child(6){grid-area:f;text-align:right}
+ #tb td:nth-child(7){grid-area:d;align-self:center}
+ #tb td:nth-child(8){grid-area:g;align-self:end;min-width:96px}
  #tb td.empty{grid-column:1/-1;grid-area:auto}
  #tb tr:has(td.empty){display:block}
 }
@@ -371,7 +377,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     <div class="srn" id="srn" hidden></div>
     <div class="lgd"><span><i style="background:#1B7F4B"></i>Terkirim</span><span><i style="background:#e3a62b"></i>Belum selesai</span><span><i style="background:#e8590c"></i>Hampir selesai</span><span><i style="background:#c0392b"></i>Terlambat</span></div>
     <div class="tw"><table>
-      <thead><tr><th>Nota</th><th>Pelanggan</th><th>Paket</th><th>Total</th><th>Status</th><th></th><th>Selesai</th></tr></thead>
+      <thead><tr><th></th><th>Nota</th><th>Pelanggan</th><th>Paket</th><th>Total</th><th>Status</th><th></th><th>Selesai</th></tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
     <button class="btn sec" id="xl">Ekspor ke Excel (.xlsx)</button>
@@ -1065,7 +1071,7 @@ function render(){
  const pmOk=o=>srOk(o)&&(!pmFilter||(pmFilter==='Belum'?!o.paid:(o.paid&&inP(o)&&pmv(o)===pmFilter)));
  $('sqc').hidden=!sq;
  renderPm(sel,td,inP);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="on ${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn"><span class="sn" title="Pesanan ke-${seqOf(o)} dari ${orders.length}">${seqOf(o)}</span>${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${wOk(o)?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td><b class="cnm">${esc(o.name)}</b>${waLink(o.phone)}${locHtml(o)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${wOk(o)?'ok':'no'}">${wOk(o)?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${wOk(o)?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${wOk(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>${cnRow(o,i)}`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="on ${o.dn?'rd':'rp'}"><td class="sq" rowspan="2"><span class="sn" title="Pesanan ke-${seqOf(o)} dari ${orders.length}">${seqOf(o)}</span></td><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${wOk(o)?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td><b class="cnm">${esc(o.name)}</b>${waLink(o.phone)}${locHtml(o)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${wOk(o)?'ok':'no'}">${wOk(o)?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${wOk(o)?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${wOk(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>${cnRow(o,i)}`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  {const sn=orders.filter(pmOk).length,e=$('srn');e.hidden=!sq;e.textContent=sn+' pesanan ditemukan'}
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan untuk penyaring ini</td></tr>';
  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{
@@ -1117,7 +1123,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-131500';
+const BUILD='20261205-131820';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
