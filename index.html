@@ -110,6 +110,8 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertic
 th{color:var(--mute);font-weight:600}
 td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;color:var(--pri);border-radius:8px;font:600 13px inherit;cursor:pointer;margin:0 2px 2px 0}
 td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink);font-weight:700;box-shadow:0 2px 8px #fbdc8a99}
+#tb td{border-bottom:4px solid #b9abdd}
+#tb tr:nth-child(even) td{background:#f8f5fd}
 #tb td:not(:last-child){border-right:1px solid var(--line)}
 #tb td+td{padding-left:9px}
 #tb td.c1{min-width:152px}
@@ -124,7 +126,9 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
  .tw{overflow:visible}
  table,#tb{display:block;min-width:0;width:100%}
  thead{display:none}
- #tb tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a a" "b e" "c f" "d g";gap:8px 12px;padding:12px;margin-bottom:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+ #tb tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a a" "b e" "c f" "d g";gap:8px 12px;padding:12px;margin-bottom:18px;border:3px solid #b9abdd;border-radius:16px;background:var(--card)}
+ #tb tr:nth-child(even){background:#f8f5fd}
+ #tb tr:nth-child(even) td{background:none}
  #tb td{display:block;border:0!important;padding:0!important;min-width:0!important}
  #tb td:nth-child(1){grid-area:a}
  #tb td:nth-child(2){grid-area:b;font-weight:700;font-size:16px}
@@ -853,7 +857,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-030745';
+const BUILD='20261205-031252';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
