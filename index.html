@@ -434,6 +434,9 @@ async function api(action,extra,ms){
   try{return await r.json()}catch(e){throw new Error('badresp')}
  }finally{clearTimeout(tm)}
 }
+// Pesanan lama (dibuat sebelum fitur wajib timbang) yang sudah Lunas atau Terkirim dianggap sudah ditimbang
+const WT_CUT=Date.UTC(2026,11,5,4,0);
+const wOk=o=>!!o.wt||(o.t<WT_CUT&&(o.paid||!!o.dn));
 const clean=o=>({wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
  const n=orders.filter(o=>o.s!==1||o.wq).length;
@@ -649,7 +652,7 @@ $('save').onclick=async()=>{
 };
 
 function showRc(o){
- last=o;$('rcw').hidden=false;$('rpw').hidden=true;$('eww').hidden=true;$('rcnw').hidden=!!o.wt;draw(o);
+ last=o;$('rcw').hidden=false;$('rpw').hidden=true;$('eww').hidden=true;$('rcnw').hidden=wOk(o);draw(o);
  $('rcw').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function draw(o){
@@ -775,7 +778,7 @@ $('ews').onclick=()=>{
  const q=ewQ(o),pt=!!PK[o.pk].pt;
  if(!(q>0)){toast('Isi berat dengan angka lebih dari 0');(pt?$('ewcl'):$('ewq')).focus();return}
  const nds=ewDs(o,q);
- if(o.wt&&q===o.qty&&nds===(o.ds||0)&&tot(o.pk,q,o.price,o.km,nds)===o.total&&(!pt||(R1($('ewcl').value)===(o.cl||0)&&R1($('ewtr').value)===(o.tr||0)))){$('eww').hidden=true;toast('Tidak ada perubahan');return}
+ if(wOk(o)&&q===o.qty&&nds===(o.ds||0)&&tot(o.pk,q,o.price,o.km,nds)===o.total&&(!pt||(R1($('ewcl').value)===(o.cl||0)&&R1($('ewtr').value)===(o.tr||0)))){$('eww').hidden=true;toast('Tidak ada perubahan');return}
  const od=o.total;
  if(pt){o.cl=R1($('ewcl').value);o.tr=R1($('ewtr').value)}
  const wasW=!!o.wt;o.wt=true;o.ds=nds;o.qty=q;o.total=tot(o.pk,q,o.price,o.km,nds);o.wq=q;
@@ -854,18 +857,18 @@ function render(){
  const pmOk=o=>!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter);
  renderPm(sel,td,inP);
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${o.wt?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${o.wt?'ok':'no'}">${o.wt?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${o.wt?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${o.wt?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${wOk(o)?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${wOk(o)?'ok':'no'}">${wOk(o)?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${wOk(o)?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${wOk(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan untuk penyaring ini</td></tr>';
  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.d];
-  if(!o.wt){toast('Belum ditimbang. Timbang dulu sebelum Selesai');tab(1);showRc(o);openEw();return}
+  if(!wOk(o)){toast('Belum ditimbang. Timbang dulu sebelum Selesai');tab(1);showRc(o);openEw();return}
   askDone(o,()=>{o.dn=Date.now();o.wdn=1;o.s=0;persist();render();setSt();toast('Ditandai selesai: '+o.no);sync()});
  });
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.l];
-  if(!o.wt){toast('Belum ditimbang. Timbang dulu sebelum Lunas');tab(1);showRc(o);openEw();return}
+  if(!wOk(o)){toast('Belum ditimbang. Timbang dulu sebelum Lunas');tab(1);showRc(o);openEw();return}
   askLunas(o,m=>{o.paid=true;o.pay=m;o.s=0;persist();render();setSt();toast('Lunas via '+o.pay);sync()});
  });
  estTick();
@@ -895,7 +898,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-040927';
+const BUILD='20261205-041152';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
