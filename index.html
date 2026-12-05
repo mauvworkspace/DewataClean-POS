@@ -112,8 +112,8 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .pmtot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-weight:700}
 .sum input[type=date]{width:100%;margin-top:6px;padding:4px 6px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-family:inherit;min-height:0}
 .sum #sdr{display:block;margin-top:4px;border:0;background:none;color:var(--pri);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}
-.tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+.tw{overflow-x:auto;padding-right:2px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:0}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--mute);font-weight:600}
 td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;color:var(--pri);border-radius:8px;font:600 13px inherit;cursor:pointer;margin:0 2px 2px 0}
@@ -135,8 +135,15 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 #tb .lb{color:var(--mute);font-size:12px}
 #tb .pv{font-size:14px}
 #tb .g+.g{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
-#tb td:nth-child(7){min-width:104px}
-#tb td:nth-child(2){min-width:170px}
+#tb td:nth-child(7){min-width:90px}
+#tb td:nth-child(2){min-width:118px}
+#tb td:nth-child(3){min-width:72px}
+#tb td:nth-child(4){white-space:nowrap}
+#tb td:nth-child(6) button{white-space:nowrap}
+#tb td.c1{min-width:128px}
+#tb td.dnc{padding-right:6px}
+#tb td+td{padding-left:7px;padding-right:4px}
+#tb button.bigdn{padding:14px 4px;min-width:0;font-size:15px}
 .wan{display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:#1B7F4B;text-decoration:none;border-bottom:1px dashed #1B7F4B}
 .wan:active{opacity:.6}
 @media(max-width:640px){
@@ -902,7 +909,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-041843';
+const BUILD='20261205-042230';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
