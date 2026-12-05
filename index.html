@@ -160,17 +160,17 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 #tb .lb{color:var(--mute);font-size:12px}
 #tb .pv{font-size:14px}
 #tb .g+.g{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
-#tb td:nth-child(8){min-width:90px}
-#tb td:nth-child(3){min-width:118px}
-#tb td:nth-child(4){min-width:72px}
+#tb td:nth-child(8){min-width:84px}
+#tb td:nth-child(3){min-width:100px}
+#tb td:nth-child(4){min-width:64px}
 #tb td:nth-child(5){white-space:nowrap}
 #tb td:nth-child(7) button{white-space:nowrap}
-#tb td.c1{min-width:128px}
+#tb td.c1{min-width:112px}
 #tb td.dnc{padding-right:6px}
-#tb td+td{padding-left:7px;padding-right:4px}
+#tb td+td{padding-left:6px;padding-right:3px}
 #tb td.c1{padding-left:10px}
-#tb td.sq .sn{margin:0}
-#tb td.sq{width:38px;min-width:38px;padding:12px 6px 0 0;border:0!important;vertical-align:top;text-align:right}
+#tb td.sq .sn{margin:0;min-width:20px;padding:1px 5px;font-size:11px}
+#tb td.sq{width:28px;min-width:28px;padding:12px 4px 0 0;border:0!important;vertical-align:top;text-align:right}
 #tb button.bigdn{padding:14px 4px;min-width:0;font-size:15px}
 .wan{display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:#1B7F4B;text-decoration:none;border-bottom:1px dashed #1B7F4B}
 .wan:active{opacity:.6}
@@ -184,7 +184,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 .lcn{margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--ink);word-break:break-word}
 .mpl{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--pri);text-decoration:none;border:1px solid var(--pri);border-radius:8px;padding:2px 8px}
 .mpl:active{opacity:.6}
-@media(max-width:640px){
+@media(max-width:720px){
  .tw{overflow:visible}
  table,#tb{display:block;min-width:0;width:100%}
  thead{display:none}
@@ -1123,7 +1123,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-131820';
+const BUILD='20261205-132034';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
