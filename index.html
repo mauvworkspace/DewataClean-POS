@@ -538,7 +538,7 @@ const paidT=o=>o.pa||o.t;
 const locHtml=o=>(o.loc?`<div class="lcn">\u{1F4CD} ${esc(o.loc)}</div>`:'')+(/^https?:\/\//i.test(o.map||'')?`<a class="mpl" href="${esc(o.map)}" target="_blank" rel="noopener">\u{1F5FA}\uFE0F Buka Maps</a>`:'');
 const cnRow=(o,i)=>{
  const ed=cnEdit&&cnEdit.t===o.t;
- return `<tr class="nr ${o.dn?'rd':'rp'}"><td colspan="7"><div class="cnb"><div class="cnh">\u{1F4DD} CATATAN</div>${o.note?'<div class="cno">Catatan order: '+esc(o.note)+'</div>':''}${ed?`<textarea class="cnx" data-cnx rows="3" maxlength="500" placeholder="Contoh: jas pelanggan ketinggalan, sudah dihubungi"></textarea><div class="cna"><button type="button" class="pri" data-cns="${i}">Simpan catatan</button><button type="button" data-cnc>Batal</button></div>`:`<div class="cnt${o.cn?'':' e'}">${o.cn?esc(o.cn):'Belum ada catatan tambahan'}</div><div class="cna"><button type="button" data-cn="${i}">${o.cn?'Ubah catatan':'Tambah catatan'}</button></div>`}${isOwner()?`<div class="cna own"><button type="button" data-oe="${i}">\u270F\uFE0F Edit (Owner)</button><button type="button" class="dg" data-od="${i}">\u{1F5D1}\uFE0F Hapus nota</button></div>`:''}</div></td></tr>`;
+ return `<tr class="nr ${o.dn?'rd':'rp'}"><td colspan="7"><div class="cnb"><div class="cnh">\u{1F4DD} CATATAN</div>${o.note?'<div class="cno">Catatan order: '+esc(o.note)+'</div>':''}${ed?`<textarea class="cnx" data-cnx rows="3" maxlength="500" placeholder="Contoh: jas pelanggan ketinggalan, sudah dihubungi"></textarea><div class="cna"><button type="button" class="pri" data-cns="${i}">Simpan catatan</button><button type="button" data-cnc>Batal</button></div>`:`<div class="cnt${o.cn?'':' e'}">${o.cn?esc(o.cn):'Belum ada catatan tambahan'}</div><div class="cna"><button type="button" data-cn="${i}">${o.cn?'Ubah catatan':'Tambah catatan'}</button></div>`}${isOwner()?`<div class="cna own"><button type="button" data-oe="${i}">\u270F\uFE0F Edit (Owner)</button><button type="button" class="dg" data-od="${i}">\u{1F5D1}\uFE0F Hapus nota</button>${o.dn?`<button type="button" data-ou="${i}">\u21A9\uFE0F Batalkan selesai</button>`:''}</div>`:''}</div></td></tr>`;
 };
 const clean=o=>({cn:o.cn||'',pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
@@ -928,6 +928,7 @@ function askDel(o){
  if(!isOwner())return;
  const c=$('od'),close=()=>{c.classList.remove('on');document.removeEventListener('keydown',kd)};
  const kd=ev=>{if(ev.key==='Escape')close()};
+ $('odt').textContent='Hapus nota ini?';$('ody').textContent='Ya, hapus permanen';
  $('odm').textContent=o.no+' atas nama '+o.name+' ('+rp(o.total)+') akan dihapus permanen dari aplikasi dan Google Sheet. Tidak bisa dibatalkan.';
  $('odn').onclick=close;c.onclick=ev=>{if(ev.target===c)close()};
  $('ody').onclick=async()=>{
@@ -938,6 +939,25 @@ function askDel(o){
    orders=orders.filter(x=>x.t!==o.t);persist();
    if(last&&last.t===o.t){$('rcw').hidden=true;last=null}
    close();render();setSt();toast('Nota '+o.no+' dihapus');
+  }catch(x){close();toast(oeErr(x))}
+  finally{$('ody').disabled=false}
+ };
+ document.addEventListener('keydown',kd);c.classList.add('on');
+}
+function askUndo(o){
+ if(!isOwner())return;
+ const c=$('od'),close=()=>{c.classList.remove('on');document.removeEventListener('keydown',kd);$('odt').textContent='Hapus nota ini?';$('ody').textContent='Ya, hapus permanen'};
+ const kd=ev=>{if(ev.key==='Escape')close()};
+ $('odt').textContent='Batalkan status Selesai?';$('ody').textContent='Ya, batalkan selesai';
+ $('odm').textContent=o.no+' atas nama '+o.name+' akan kembali ke status belum selesai diantar.';
+ $('odn').onclick=close;c.onclick=ev=>{if(ev.target===c)close()};
+ $('ody').onclick=async()=>{
+  $('ody').disabled=true;
+  try{
+   const r=await api('undeliver',{t:o.t});
+   if(!r.ok)throw r;
+   Object.assign(o,r.order,{s:1});o.dn=0;delete o.wdn;
+   persist();close();render();setSt();toast('Status Selesai dibatalkan: '+o.no)
   }catch(x){close();toast(oeErr(x))}
   finally{$('ody').disabled=false}
  };
@@ -1102,6 +1122,7 @@ function render(){
  if(cnEdit){const ta=$('tb').querySelector('[data-cnx]');if(ta){ta.value=cnEdit.v;ta.oninput=()=>{cnEdit.v=ta.value};if(cnFocus){ta.focus();try{ta.setSelectionRange(cnSel[0],cnSel[1])}catch(e){}}}}
  $('tb').querySelectorAll('[data-cn]').forEach(e=>e.onclick=()=>{const o=orders[+e.dataset.cn];cnEdit={t:o.t,orig:o.cn||'',v:o.cn||''};cnFocus=true;cnSel=[(o.cn||'').length,(o.cn||'').length];render()});
  $('tb').querySelectorAll('[data-oe]').forEach(e=>e.onclick=()=>openOe(orders[+e.dataset.oe]));
+ $('tb').querySelectorAll('[data-ou]').forEach(e=>e.onclick=()=>askUndo(orders[+e.dataset.ou]));
  $('tb').querySelectorAll('[data-od]').forEach(e=>e.onclick=()=>askDel(orders[+e.dataset.od]));
  $('tb').querySelectorAll('[data-cnc]').forEach(e=>e.onclick=()=>{cnEdit=null;render()});
  $('tb').querySelectorAll('[data-cns]').forEach(e=>e.onclick=()=>{
@@ -1136,7 +1157,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-133907';
+const BUILD='20261205-134538';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
