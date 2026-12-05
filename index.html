@@ -170,6 +170,11 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 .wan{display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:#1B7F4B;text-decoration:none;border-bottom:1px dashed #1B7F4B}
 .wan:active{opacity:.6}
 .cnm{display:block;font-size:16px;font-weight:800;color:var(--ink);line-height:1.25}
+.srw{position:relative;margin:0 0 8px}
+.srw input{width:100%;box-sizing:border-box;padding:10px 38px 10px 12px;font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.srw input:focus{outline:0;border-color:var(--pri)}
+.srw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;line-height:1;color:var(--mute);cursor:pointer;padding:2px 8px}
+.srn{font-size:12px;color:var(--mute);margin:0 0 8px}
 .lcn{margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--ink);word-break:break-word}
 .mpl{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--pri);text-decoration:none;border:1px solid var(--pri);border-radius:8px;padding:2px 8px}
 .mpl:active{opacity:.6}
@@ -345,6 +350,8 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     <div class="hint">Ketuk Tunai, QRIS, atau Transfer untuk menyaring daftar. Ketuk lagi untuk menampilkan semua.</div>
   </div>
   <div class="card">
+    <div class="srw"><input id="sq" type="search" placeholder="Cari kode nota, nama, WhatsApp, atau lokasi" autocomplete="off" aria-label="Cari pesanan"><button type="button" id="sqc" hidden aria-label="Hapus pencarian">&times;</button></div>
+    <div class="srn" id="srn" hidden></div>
     <div class="lgd"><span><i style="background:#1B7F4B"></i>Terkirim</span><span><i style="background:#e3a62b"></i>Belum selesai</span><span><i style="background:#e8590c"></i>Hampir selesai</span><span><i style="background:#c0392b"></i>Terlambat</span></div>
     <div class="tw"><table>
       <thead><tr><th>Nota</th><th>Pelanggan</th><th>Paket</th><th>Total</th><th>Status</th><th></th><th>Selesai</th></tr></thead>
@@ -916,10 +923,14 @@ function render(){
  $('s1l').textContent=sel===td?'Hari ini':'Pemasukan '+sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4);
  $('sdr').hidden=sel===td;
  const inP=o=>{const d=new Date(paidT(o)+288e5).toISOString();return pmMode==='a'?true:pmMode==='m'?d.slice(0,7)===mo:d.slice(0,10)===sel};
- const pmOk=o=>!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter);
+ const sq=($('sq').value||'').trim().toLowerCase(),sd=sq.replace(/\D/g,'').replace(/^(0|62)/,'');
+ const srOk=o=>{if(!sq)return true;if([o.no,o.name,o.loc,o.note,o.cn,o.prop,o.room].some(v=>String(v||'').toLowerCase().includes(sq)))return true;const pd=String(o.phone||'').replace(/\D/g,'').replace(/^(0|62)/,'');return sd.length>=3&&pd.includes(sd)};
+ const pmOk=o=>srOk(o)&&(!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter));
+ $('sqc').hidden=!sq;
  renderPm(sel,td,inP);
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
  $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="on ${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${wOk(o)?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td><b class="cnm">${esc(o.name)}</b>${waLink(o.phone)}${locHtml(o)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${wOk(o)?'ok':'no'}">${wOk(o)?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${wOk(o)?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${wOk(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>${cnRow(o,i)}`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ {const sn=orders.filter(pmOk).length,e=$('srn');e.hidden=!sq;e.textContent=sn+' pesanan ditemukan'}
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan untuk penyaring ini</td></tr>';
  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.d];
@@ -942,6 +953,7 @@ function render(){
  });
  estTick();
 }
+$('sq').oninput=render;$('sqc').onclick=()=>{$('sq').value='';render();$('sq').focus()};
 $('sd').onchange=()=>{sdTouched=!!$('sd').value;render()};
 $('sdr').onclick=()=>{sdTouched=false;render()};
 $('xl').onclick=()=>{
@@ -967,7 +979,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-091956';
+const BUILD='20261205-092319';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
