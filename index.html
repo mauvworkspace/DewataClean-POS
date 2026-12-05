@@ -119,6 +119,10 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .pmr b{font-size:15px}.pmr small{display:block;color:var(--mute);font-size:12px}
 .pmr.tn b:first-child{color:#1B7F4B}.pmr.qr b:first-child{color:#3b2f63}.pmr.tf b:first-child{color:#0f7c7c}
 .pmtot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-weight:700}
+.sdw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:-4px 0 14px}
+.sdw label{margin:0;font-size:13px;font-weight:600;color:var(--mute)}
+.sdw input[type=date]{flex:1;min-width:140px;padding:6px 8px;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-family:inherit;min-height:0}
+.sdw #sdr{border:0;background:none;color:var(--pri);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}
 .sum input[type=date]{width:100%;margin-top:6px;padding:4px 6px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-family:inherit;min-height:0}
 .sum #sdr{display:block;margin-top:4px;border:0;background:none;color:var(--pri);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}
 .tw{overflow-x:auto;padding-right:2px}
@@ -312,10 +316,11 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 
 <section id="p2" hidden>
   <div class="sum">
-    <div><small id="s1l">Hari ini</small><b id="s1">Rp 0</b><input type="date" id="sd" aria-label="Pilih tanggal pemasukan"><button type="button" id="sdr" hidden>Kembali ke hari ini</button></div>
+    <div><small id="s1l">Hari ini</small><b id="s1">Rp 0</b></div>
     <div><small>Bulan ini</small><b id="s2">Rp 0</b></div>
     <div><small>Belum dibayar</small><b id="s3">Rp 0</b></div>
   </div>
+  <div class="sdw"><label for="sd">Pilih tanggal</label><input type="date" id="sd" aria-label="Pilih tanggal pemasukan"><button type="button" id="sdr" hidden>Kembali ke hari ini</button></div>
   <div class="card" id="pmw">
     <label style="margin-top:0" id="pmt">Rincian pembayaran</label>
     <div class="pmt"><button type="button" data-pd="d" aria-pressed="true">Tanggal dipilih</button><button type="button" data-pd="m" aria-pressed="false">Bulan ini</button><button type="button" data-pd="a" aria-pressed="false">Semua</button></div>
@@ -415,11 +420,12 @@ const waMsgE=o=>PK[o.pk].pt?'Hello, Dewata Clean Laundry has received laundry fr
 function buildReport(o){
  const P=PK[o.pk],L=['\u{1F3F7}\uFE0F '+o.no,'\u{1F4C5} '+fdR(o.t),'\u{1F464} '+o.name];
  if(o.phone)L.push('\u{1F4F1} '+o.phone);
- if(P.pt){L.push('\u{1F3E2} '+(o.prop||'-')+(o.room?' | Kamar '+o.room:''),'\u{1F9FA} CLEAN: '+(o.cl||0)+' kg | TREATMENT: '+(o.tr||0)+' kg')}
- L.push('','\u{1F4CB} Layanan: '+P.n,'\u{1F4E6} Jumlah: '+o.qty+' '+P.u+(bq(o.pk,o.qty)!==o.qty?' (ditagih '+bq(o.pk,o.qty)+' '+P.u+')':''));
+ if(P.pt){L.push('\u{1F3E2} '+(o.prop||'-')+(o.room?' | Kamar '+o.room:''));if(wOk(o))L.push('\u{1F9FA} CLEAN: '+(o.cl||0)+' kg | TREATMENT: '+(o.tr||0)+' kg')}
+ const wd=wOk(o);
+ L.push('','\u{1F4CB} Layanan: '+P.n,wd?'\u{1F4E6} Jumlah: '+o.qty+' '+P.u+(bq(o.pk,o.qty)!==o.qty?' (ditagih '+bq(o.pk,o.qty)+' '+P.u+')':''):'\u{1F4E6} Jumlah: belum ditimbang');
  if(P.dl&&o.km>0)L.push('\u{1F69A} Jarak antar: '+o.km+' km'+(fee(o.pk,o.km)?', biaya antar '+rp(fee(o.pk,o.km)).replace('Rp ','Rp'):' (gratis)'));
  if(o.ds>0)L.push('\u{1F4B8} Diskon: '+rp(o.ds).replace('Rp ','Rp'));
- L.push('','\u{1F4B0} '+rp(o.total).replace('Rp ','Rp')+' | '+(o.paid?'\u{1F7E2} Lunas':'\u{1F534} Belum Bayar'));
+ L.push('','\u{1F4B0} '+(wd?rp(o.total).replace('Rp ','Rp'):'\u26A0\uFE0F Harus ditimbang dulu')+' | '+(o.paid?'\u{1F7E2} Lunas':'\u{1F534} Belum Bayar'));
  if(o.note)L.push('','\u{1F4DD} Catatan: '+o.note);
  if(o.pu||o.loc||o.map)L.push('');
  if(o.pu){const pm=pickAt(o);L.push('\u{1F6F5} Pickup : '+o.pu.replace(':','.')+(dayOf(pm)!==dayOf(o.t)?' ('+fdR(pm).slice(0,6)+')':''))}
@@ -923,7 +929,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-081412';
+const BUILD='20261205-083817';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
