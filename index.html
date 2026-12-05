@@ -110,6 +110,33 @@ th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertic
 th{color:var(--mute);font-weight:600}
 td button{padding:5px 9px;border:1px solid var(--pri);background:transparent;color:var(--pri);border-radius:8px;font:600 13px inherit;cursor:pointer;margin:0 2px 2px 0}
 td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink);font-weight:700;box-shadow:0 2px 8px #fbdc8a99}
+#tb td:not(:last-child){border-right:1px solid var(--line)}
+#tb td+td{padding-left:9px}
+#tb td.c1{min-width:152px}
+#tb .nn{display:block;font-size:15px;white-space:nowrap}
+#tb .dt,#tb .lb,#tb .pv{white-space:nowrap}
+#tb .dt{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+#tb .lb{color:var(--mute);font-size:12px}
+#tb .pv{font-size:14px}
+#tb .g+.g{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+#tb td:nth-child(7){min-width:104px}
+@media(max-width:640px){
+ .tw{overflow:visible}
+ table,#tb{display:block;min-width:0;width:100%}
+ thead{display:none}
+ #tb tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"a a" "b e" "c f" "d g";gap:8px 12px;padding:12px;margin-bottom:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+ #tb td{display:block;border:0!important;padding:0!important;min-width:0!important}
+ #tb td:nth-child(1){grid-area:a}
+ #tb td:nth-child(2){grid-area:b;font-weight:700;font-size:16px}
+ #tb td:nth-child(3){grid-area:c}
+ #tb td:nth-child(4){grid-area:e;text-align:right;font-weight:700;font-size:16px}
+ #tb td:nth-child(5){grid-area:f;text-align:right}
+ #tb td:nth-child(6){grid-area:d;align-self:center}
+ #tb td:nth-child(7){grid-area:g;align-self:end;min-width:96px}
+ #tb td.empty{grid-column:1/-1;grid-area:auto}
+ #tb tr:has(td.empty){display:block}
+}
+@media(max-width:480px){.sum{gap:6px}.sum div{padding:8px}.sum small{font-size:11px}.sum b{font-size:13px;white-space:nowrap}.sum input[type=date]{font-size:11px;padding:3px 4px}}
 .lunas{color:var(--ok);font-weight:700}.belum{color:var(--warn);font-weight:700}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%;display:none;z-index:5}
@@ -787,7 +814,7 @@ function render(){
  const pmOk=o=>!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter);
  renderPm(sel,td,inP);
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
- $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr><td>${o.no}<br><small>${fd(o.t)}</small>${o.pu?'<br><small>Pickup '+o.pu+'</small>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn" data-d="${i}">Selesai</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
+ $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}</td><td>${esc(o.name)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}">Timbang</button>${o.paid?'':`<button data-l="${i}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn" data-d="${i}">Selesai</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan untuk penyaring ini</td></tr>';
  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.d];
@@ -826,7 +853,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-030012';
+const BUILD='20261205-030745';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
