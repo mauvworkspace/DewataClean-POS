@@ -107,7 +107,7 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .pmt button[aria-pressed="true"]{border-color:var(--pri);background:var(--pale)}
 .pmr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;margin-top:6px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;font:inherit;cursor:pointer;text-align:left}
 .pmr{max-width:none}
-#pmb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+#pmb{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 #pmb .pmr{flex-direction:column;align-items:flex-start;gap:2px;margin-top:0;padding:6px 9px;border-width:1.5px;border-radius:10px}
 #pmb .pmr>b{font-size:14px}#pmb .pmr b{font-size:13px}#pmb .pmr small{font-size:11px}
 #pr[readonly]{background:#f1ecf8;color:var(--mute);cursor:not-allowed}
@@ -117,6 +117,7 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 #pmw .hint{font-size:11.5px}
 .pmr[aria-pressed="true"]{border-color:var(--pri);background:var(--pale)}
 .pmr b{font-size:15px}.pmr small{display:block;color:var(--mute);font-size:12px}
+.pmr.bl{background:#fff3cd;border-color:#e3a62b!important}.pmr.bl b:first-child{color:#b3261e}.pmr.bl[aria-pressed="true"]{background:#ffe08a;border-color:#b3261e!important}
 .pmr.tn b:first-child{color:#1B7F4B}.pmr.qr b:first-child{color:#3b2f63}.pmr.tf b:first-child{color:#0f7c7c}
 .pmtot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-weight:700}
 .sdw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:-4px 0 14px}
@@ -202,7 +203,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
  #tb td.empty{grid-column:1/-1;grid-area:auto}
  #tb tr:has(td.empty){display:block}
 }
-@media(max-width:480px){.sum{gap:6px}.sum div{padding:8px}.sum small{font-size:11px}.sum b{font-size:13px;white-space:nowrap}.sum input[type=date]{font-size:11px;padding:3px 4px}}
+@media(max-width:480px){#pmb{grid-template-columns:repeat(2,1fr)}.sum{gap:6px}.sum div{padding:8px}.sum small{font-size:11px}.sum b{font-size:13px;white-space:nowrap}.sum input[type=date]{font-size:11px;padding:3px 4px}}
 .lunas{color:var(--ok);font-weight:700}.belum{color:var(--warn);font-weight:700}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%;display:none;z-index:5}
@@ -337,17 +338,12 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 </section>
 
 <section id="p2" hidden>
-  <div class="sum">
-    <div><small id="s1l">Hari ini</small><b id="s1">Rp 0</b></div>
-    <div><small>Bulan ini</small><b id="s2">Rp 0</b></div>
-    <div><small>Belum dibayar</small><b id="s3">Rp 0</b></div>
-  </div>
   <div class="sdw"><label for="sd">Pilih tanggal</label><input type="date" id="sd" aria-label="Pilih tanggal pemasukan"><button type="button" id="sdr" hidden>Kembali ke hari ini</button></div>
   <div class="card" id="pmw">
     <label style="margin-top:0" id="pmt">Rincian pembayaran</label>
     <div class="pmt"><button type="button" data-pd="d" aria-pressed="true">Tanggal dipilih</button><button type="button" data-pd="m" aria-pressed="false">Bulan ini</button><button type="button" data-pd="a" aria-pressed="false">Semua</button></div>
     <div id="pmb"></div>
-    <div class="hint">Ketuk Tunai, QRIS, atau Transfer untuk menyaring daftar. Ketuk lagi untuk menampilkan semua.</div>
+    <div class="hint">Ketuk salah satu kotak (Tunai, QRIS, Transfer, Belum dibayar) untuk menyaring daftar. Ketuk lagi untuk menampilkan semua.</div>
   </div>
   <div class="card">
     <div class="srw"><input id="sq" type="search" placeholder="Cari kode nota, nama, WhatsApp, atau lokasi" autocomplete="off" aria-label="Cari pesanan"><button type="button" id="sqc" hidden aria-label="Hapus pencarian">&times;</button></div>
@@ -897,8 +893,9 @@ let sdTouched=false,pmMode='d',pmFilter='';
 function renderPm(sel,td,inP){
  const s={Tunai:[0,0],QRIS:[0,0],Transfer:[0,0],Lainnya:[0,0]};
  orders.forEach(o=>{if(o.paid&&inP(o)){const k=pmv(o);s[k][0]++;s[k][1]+=o.total}});
- let n=0,t=0;
- $('pmb').innerHTML=Object.keys(s).filter(k=>k!=='Lainnya'||s[k][0]>0).map(k=>{n+=s[k][0];t+=s[k][1];return '<button type="button" class="pmr '+PMN[k][0]+'" data-pm="'+k+'" aria-pressed="'+(pmFilter===k)+'"><span><b>'+PMN[k][1]+'</b><small>'+s[k][0]+' order</small></span><b>'+rp(s[k][1])+'</b></button>'}).join('')+'<div class="pmtot"><span>Total ('+n+' order)</span><span>'+rp(t)+'</span></div>';
+ let n=0,t=0,un=0,ut=0;
+ orders.forEach(o=>{if(!o.paid){un++;ut+=o.total}});
+ $('pmb').innerHTML=Object.keys(s).filter(k=>k!=='Lainnya'||s[k][0]>0).map(k=>{n+=s[k][0];t+=s[k][1];return '<button type="button" class="pmr '+PMN[k][0]+'" data-pm="'+k+'" aria-pressed="'+(pmFilter===k)+'"><span><b>'+PMN[k][1]+'</b><small>'+s[k][0]+' order</small></span><b>'+rp(s[k][1])+'</b></button>'}).join('')+'<button type="button" class="pmr bl" data-pm="Belum" aria-pressed="'+(pmFilter==='Belum')+'"><span><b>Belum dibayar</b><small>'+un+' order</small></span><b>'+rp(ut)+'</b></button><div class="pmtot"><span>Total ('+n+' order)</span><span>'+rp(t)+'</span></div>';
  $('pmt').textContent='Rincian pembayaran \u00b7 '+(pmMode==='a'?'semua waktu':pmMode==='m'?'bulan ini':sel===td?'hari ini':sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4));
  document.querySelectorAll('#pmw [data-pd]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pd===pmMode)));
 }
@@ -918,17 +915,13 @@ function render(){
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
  if(!sdTouched||!$('sd').value)$('sd').value=td;
  const sel=$('sd').value||td;
- let a=0,b=0,c=0;
- orders.forEach(o=>{const d=new Date(paidT(o)+288e5).toISOString();if(o.paid){if(d.slice(0,10)===sel)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
- $('s1l').textContent=sel===td?'Hari ini':'Pemasukan '+sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4);
  $('sdr').hidden=sel===td;
  const inP=o=>{const d=new Date(paidT(o)+288e5).toISOString();return pmMode==='a'?true:pmMode==='m'?d.slice(0,7)===mo:d.slice(0,10)===sel};
  const sq=($('sq').value||'').trim().toLowerCase(),sd=sq.replace(/\D/g,'').replace(/^(0|62)/,'');
  const srOk=o=>{if(!sq)return true;if([o.no,o.name,o.loc,o.note,o.cn,o.prop,o.room].some(v=>String(v||'').toLowerCase().includes(sq)))return true;const pd=String(o.phone||'').replace(/\D/g,'').replace(/^(0|62)/,'');return sd.length>=3&&pd.includes(sd)};
- const pmOk=o=>srOk(o)&&(!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter));
+ const pmOk=o=>srOk(o)&&(!pmFilter||(pmFilter==='Belum'?!o.paid:(o.paid&&inP(o)&&pmv(o)===pmFilter)));
  $('sqc').hidden=!sq;
  renderPm(sel,td,inP);
- $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
  $('tb').innerHTML=orders.length?orders.map((o,i)=>!pmOk(o)?'':`<tr class="on ${o.dn?'rd':'rp'}"><td class="c1"><div class="g"><b class="nn">${o.no}</b><small class="dt">${fd(o.t)}</small></div>${o.pu?'<div class="g"><small class="lb">Pickup</small> <b class="pv">'+o.pu+'</b></div>':''}${PK[o.pk].pt&&!PT_AUTO?'':`<div class="g"><span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span></div>`}${wOk(o)?'':'<span class="nw">\u26A0 BELUM DITIMBANG</span>'}</td><td><b class="cnm">${esc(o.name)}</b>${waLink(o.phone)}${locHtml(o)}</td><td>${PK[o.pk].n}<br><small>${PK[o.pk].pt?esc((o.prop||'')+(o.room?' '+o.room:''))+' &middot; C '+(o.cl||0)+' / T '+(o.tr||0)+' &middot; ':''}${o.qty} ${PK[o.pk].u}${o.km>0?' &middot; '+o.km+' km':''}</small></td><td>${rp(o.total)}${o.ds>0?'<br><small>diskon '+rp(o.ds)+'</small>':''}</td><td class="${o.paid?'lunas':'belum'}">${o.paid?'Lunas'+(o.pay?'<br><small>'+esc(o.pay)+'</small>':''):'Belum'}</td><td><button data-n="${i}">Nota</button><button data-w="${i}" class="${wOk(o)?'ok':'no'}">${wOk(o)?'Timbang \u2713':'Timbang'}</button>${o.paid?'':`<button data-l="${i}" class="${wOk(o)?'':'lk'}">Lunasi</button>`}</td><td class="dnc">${o.dn?`<span class="dnd">\u2713 Terkirim${o.dn>o.t+1000?'<small>'+fd(o.dn)+'</small>':''}</span>`:`<button class="bigdn${wOk(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</td></tr>${cnRow(o,i)}`).join(''):'<tr><td colspan="7" class="empty">Belum ada order. Buat order pertama di tab Kasir.</td></tr>';
  {const sn=orders.filter(pmOk).length,e=$('srn');e.hidden=!sq;e.textContent=sn+' pesanan ditemukan'}
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan untuk penyaring ini</td></tr>';
@@ -979,7 +972,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-092319';
+const BUILD='20261205-092836';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
