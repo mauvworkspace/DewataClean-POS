@@ -240,7 +240,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
   </div>
   <div class="card" id="pmw">
     <label style="margin-top:0" id="pmt">Rincian pembayaran</label>
-    <div class="pmt"><button type="button" data-pd="d" aria-pressed="true">Tanggal dipilih</button><button type="button" data-pd="m" aria-pressed="false">Bulan ini</button></div>
+    <div class="pmt"><button type="button" data-pd="d" aria-pressed="true">Tanggal dipilih</button><button type="button" data-pd="m" aria-pressed="false">Bulan ini</button><button type="button" data-pd="a" aria-pressed="false">Semua</button></div>
     <div id="pmb"></div>
     <div class="hint">Hanya pesanan Lunas. Ketuk salah satu metode untuk menyaring daftar di bawah, ketuk lagi untuk menampilkan semua.</div>
   </div>
@@ -271,7 +271,9 @@ const PK={
  e3:{n:'Ultra Express 3-Hour',h:3,p:50000,m:2.2,u:'kg',s:'Selesai 3 jam',e:'3 hours'},
  f6:{n:'Express 6-Hour',h:6,p:40000,m:3,u:'kg',s:'Selesai 6 jam',e:'6 hours'},
  r12:{n:'Express 12-Hour',h:12,p:30000,m:3.9,u:'kg',s:'Selesai 12 jam',e:'12 hours'},
- sp:{n:'Shoe Service',h:12,p:60000,m:1,u:'pasang',s:'Selesai 6–12 jam',e:'6–12 hours',rg:[6,12],dl:1},
+ sp:{n:'Shoe Service',h:12,p:60000,m:1,u:'pasang',s:'Selesai 6–12 jam',e:'6–12 hours',rg:[6,12],dl:1,st:1},
+ bcl:{n:'Bed Cover Large',h:24,p:50000,m:4,u:'pcs',s:'Selesai 24 jam',e:'24 hours',st:1},
+ bcm:{n:'Bed Cover Medium',h:24,p:30000,m:4,u:'pcs',s:'Selesai 24 jam',e:'24 hours',st:1},
  vp:{n:'The Peak Villas',h:72,p:20000,m:0.1,u:'kg',s:'Kembali 2–3 hari',e:'2\u20133 days',ex:1,pt:1}
 };
 // Properti partner: kantong, PIC, aturan pengembalian (sat = Sabtu 12:00 WITA, angka = jam setelah collect)
@@ -289,7 +291,7 @@ const z2=n=>String(n).padStart(2,'0');
 const fdE=t=>{const d=new Date(t+288e5);return z2(d.getUTCDate())+' '+MONE[d.getUTCMonth()]+' '+d.getUTCFullYear()+', '+z2(d.getUTCHours())+':'+z2(d.getUTCMinutes())};
 const fdR=t=>{const d=new Date(t+288e5);return z2(d.getUTCDate())+' '+MONI[d.getUTCMonth()]+' '+d.getUTCFullYear()+' | '+z2(d.getUTCHours())+'.'+z2(d.getUTCMinutes())};
 const rpE=n=>'Rp '+Math.round(n).toLocaleString('en-US');
-const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):'kg';
+const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):PK[o.pk].u==='pcs'?(o.qty>1?'pcs':'pc'):'kg';
 const payE={Tunai:'Cash',QRIS:'QRIS',Transfer:'Bank transfer'};
 // Tagihan: sampai minimum paket dihitung minimum; di atas minimum dibulatkan ke atas ke kg penuh (5,1 kg jadi 6 kg)
 const bq=(pk,q)=>{const m=PK[pk].m;q=Math.round(q*100)/100;if(PK[pk].ex)return q;return q<=m?m:Math.ceil(q-1e-9)};
@@ -321,7 +323,7 @@ const readyAt=o=>{
  if(PK[o.pk].pt)return ptReady(o);
  if(!(o.pu&&o.rd))return o.t+PK[o.pk].h*3600000;
  const a=pdOf(o).split('-').map(Number),b=o.rd.split(':').map(Number);
- return Date.UTC(a[0],a[1]-1,a[2]+(o.rd<o.pu?1:0),b[0],b[1])-288e5;
+ return Date.UTC(a[0],a[1]-1,a[2]+(o.rd<o.pu||(o.rd===o.pu&&PK[o.pk].h>=24)?1:0),b[0],b[1])-288e5;
 };
 const ptName=o=>(o.prop||'Partner')+(o.room?' room '+o.room:'');
 const fdS=t=>{const s=fdR(t);return s.slice(0,6)+', '+s.slice(-5)+' WITA'};
@@ -450,10 +452,11 @@ function tab(n){
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
 
 function drawPk(){
- const bt=([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' kg':''}</span></button>`;
+ const bt=([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' '+v.u:''}</span></button>`;
  const en=Object.entries(PK);
- $('pk').innerHTML=en.filter(e=>!e[1].pt).map(bt).join('')+'<div class="ph">Partner</div>'+en.filter(e=>e[1].pt).map(bt).join('');
- $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah (pasang)';drawPk();calc();rdUi()});
+ const hd=t=>'<div class="ph">'+t+'</div>';
+ $('pk').innerHTML=en.filter(e=>!e[1].pt&&!e[1].st).map(bt).join('')+hd('Satuan')+en.filter(e=>e[1].st).map(bt).join('')+hd('Partner')+en.filter(e=>e[1].pt).map(bt).join('');
+ $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah ('+PK[cur].u+')';$('qty').step=PK[cur].u==='kg'?'0.1':'1';drawPk();calc();rdUi()});
 }
 // Pilihan jarak antar: 1 = di bawah 1 km (gratis), 2 = sampai 2 km (Rp10.000), 3 = sampai 3 km (Rp20.000), dst
 (function(){
@@ -675,7 +678,7 @@ function ewCalc(){
 function openEw(){
  const o=ewOrder();if(!o)return;
  const P=PK[o.pk];
- $('ewl').textContent=P.u==='kg'?'Berat hasil timbang (kg)':'Jumlah pasang (hasil hitung)';
+ $('ewl').textContent=P.u==='kg'?'Berat hasil timbang (kg)':'Jumlah '+P.u+' (hasil hitung)';
  $('ewq').step=P.u==='kg'?'0.1':'1';
  $('ewone').hidden=!!P.pt;$('ewpt').hidden=!P.pt;
  $('ewq').value=o.qty;$('ewcl').value=o.cl||0;$('ewtr').value=o.tr||0;ewCalc();
@@ -732,7 +735,7 @@ function renderPm(sel,td,inP){
  orders.forEach(o=>{if(o.paid&&inP(o)){const k=pmv(o);s[k][0]++;s[k][1]+=o.total}});
  let n=0,t=0;
  $('pmb').innerHTML=Object.keys(s).filter(k=>k!=='Lainnya'||s[k][0]>0).map(k=>{n+=s[k][0];t+=s[k][1];return '<button type="button" class="pmr '+PMN[k][0]+'" data-pm="'+k+'" aria-pressed="'+(pmFilter===k)+'"><span><b>'+PMN[k][1]+'</b><small>'+s[k][0]+' order</small></span><b>'+rp(s[k][1])+'</b></button>'}).join('')+'<div class="pmtot"><span>Total ('+n+' order)</span><span>'+rp(t)+'</span></div>';
- $('pmt').textContent='Rincian pembayaran \u00b7 '+(pmMode==='m'?'bulan ini':sel===td?'hari ini':sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4));
+ $('pmt').textContent='Rincian pembayaran \u00b7 '+(pmMode==='a'?'semua waktu':pmMode==='m'?'bulan ini':sel===td?'hari ini':sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4));
  document.querySelectorAll('#pmw [data-pd]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pd===pmMode)));
 }
 $('pmw').onclick=e=>{
@@ -752,7 +755,7 @@ function render(){
  orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===sel)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1l').textContent=sel===td?'Hari ini':'Pemasukan '+sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4);
  $('sdr').hidden=sel===td;
- const inP=o=>{const d=new Date(o.t+288e5).toISOString();return pmMode==='m'?d.slice(0,7)===mo:d.slice(0,10)===sel};
+ const inP=o=>{const d=new Date(o.t+288e5).toISOString();return pmMode==='a'?true:pmMode==='m'?d.slice(0,7)===mo:d.slice(0,10)===sel};
  const pmOk=o=>!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter);
  renderPm(sel,td,inP);
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
@@ -791,7 +794,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-010237';
+const BUILD='20261205-021912';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
