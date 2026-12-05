@@ -184,7 +184,8 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
 .lcn{margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--ink);word-break:break-word}
 .mpl{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--pri);text-decoration:none;border:1px solid var(--pri);border-radius:8px;padding:2px 8px}
 .mpl:active{opacity:.6}
-@media(max-width:720px){
+/* Daftar pesanan tampil sebagai kartu (bubble) di semua ukuran layar */
+@media all{
  .tw{overflow:visible}
  table,#tb{display:block;min-width:0;width:100%}
  thead{display:none}
@@ -193,8 +194,8 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
  #tb tr.rp{border-left-color:#e3a62b}
  #tb tr.rp.soon{border-left-color:#e8590c}
  #tb tr.rp.late{border-left-color:#c0392b}
- #tb tr.on{margin-bottom:0;border-bottom:0;border-radius:16px 16px 0 0}
- #tb tr.nr{display:block;margin-top:0;padding:0 12px 12px;border-top:0;border-radius:0 0 16px 16px}
+ #tb tr.on{margin-bottom:0;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 6px 16px #3b2f6324}
+ #tb tr.nr{display:block;position:relative;margin-top:0;margin-bottom:22px;padding:0 12px 12px;border-top:0;border-radius:0 0 16px 16px;box-shadow:0 10px 20px #3b2f6330}
  #tb td.c1,#tb tr.nr td{border-left:0!important}
  #tb tr.on{position:relative;padding-top:20px;margin-top:6px}
  #tb td.sq{position:absolute;left:-9px;top:-13px;z-index:2}
@@ -520,7 +521,7 @@ async function api(action,extra,ms){
 // Pesanan lama (dibuat sebelum fitur wajib timbang) yang sudah Lunas atau Terkirim dianggap sudah ditimbang
 const WT_CUT=Date.UTC(2026,11,5,4,0);
 const wOk=o=>!!o.wt||(o.t<WT_CUT&&(o.paid||!!o.dn));
-const waLink=ph=>{const d=String(ph||'').replace(/\D/g,'').replace(/^0/,'62');return d.length>=8?`<br><a class="wan" href="https://wa.me/${d}" target="_blank" rel="noopener">${esc(ph)}</a>`:''};
+const waLink=ph=>{const d=String(ph||'').replace(/\D/g,'').replace(/^0/,'62');return d.length>=8?`<a class="wan" href="https://wa.me/${d}" target="_blank" rel="noopener">${esc(ph)}</a>`:''};
 const paidT=o=>o.pa||o.t;
 const locHtml=o=>(o.loc?`<div class="lcn">\u{1F4CD} ${esc(o.loc)}</div>`:'')+(/^https?:\/\//i.test(o.map||'')?`<a class="mpl" href="${esc(o.map)}" target="_blank" rel="noopener">\u{1F5FA}\uFE0F Buka Maps</a>`:'');
 const cnRow=(o,i)=>{
@@ -1123,7 +1124,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-132034';
+const BUILD='20261205-133053';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
