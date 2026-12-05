@@ -433,6 +433,8 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 const API='https://script.google.com/macros/s/AKfycbzHzvh982gjgraYjcGfYjc7kOORpzMAn_c57GSv_yT7s_tq1AwgOG9n8OU0SKPrcM9CXw/exec';
 // =========================================================================================
 let cred=null,syncing=false,again=false;
+// Jika Lunas ditekan saat sinkron sedang berjalan, jangan ditimpa jawaban server yang lebih lama
+const merge=(o,srv)=>{const pd=o.paid,py=o.pay,pa=o.pa;Object.assign(o,srv,{s:1});if(pd&&!srv.paid){o.paid=true;o.pay=py;o.pa=pa;o.s=0}};
 try{cred=JSON.parse(sessionStorage.getItem('dcl-cred')||'null')}catch(e){}
 async function api(action,extra,ms){
  if(!/^https:\/\//.test(API))throw new Error('config');
@@ -448,7 +450,8 @@ async function api(action,extra,ms){
 const WT_CUT=Date.UTC(2026,11,5,4,0);
 const wOk=o=>!!o.wt||(o.t<WT_CUT&&(o.paid||!!o.dn));
 const waLink=ph=>{const d=String(ph||'').replace(/\D/g,'').replace(/^0/,'62');return d.length>=8?`<br><a class="wan" href="https://wa.me/${d}" target="_blank" rel="noopener">${esc(ph)}</a>`:''};
-const clean=o=>({wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
+const paidT=o=>o.pa||o.t;
+const clean=o=>({pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
  const n=orders.filter(o=>o.s!==1||o.wq).length;
  $('sy').textContent=off?' \u00b7 Offline'+(n?', '+n+' menunggu kirim':''):n?' \u00b7 '+n+' menunggu kirim':' \u00b7 Tersinkron';
@@ -467,19 +470,19 @@ async function sync(){
    const r=await api('upsert',{order:clean(o)});
    if(!r.ok)throw r;
    const dn0=o.dn,wd0=o.wdn,ds0=o.ds,wt0=o.wt;
-   Object.assign(o,r.order,{s:1});
+   merge(o,r.order);
    if(wd0){o.dn=dn0;o.wdn=wd0}
    if(o.wq){o.wt=wt0;o.ds=ds0;o.qty=o.wq;o.total=tot(o.pk,o.wq,o.price,o.km,o.ds)}
   }
   for(const o of orders.filter(x=>x.wdn)){
    const at=o.dn,dv=await api('deliver',{t:o.t,at});
    if(!dv.ok)throw dv;
-   Object.assign(o,dv.order,{s:1});delete o.wdn;
+   merge(o,dv.order);delete o.wdn;
   }
   for(const o of orders.filter(x=>x.wq)){
    const sq=o.wq,rw=await api('reweigh',{t:o.t,qty:sq,cl:o.cl,tr:o.tr,ds:o.ds||0,wt:1});
    if(!rw.ok)throw rw;
-   if(o.wq===sq){Object.assign(o,rw.order,{s:1});delete o.wq}
+   if(o.wq===sq){merge(o,rw.order);delete o.wq}
   }
   const r=await api('list');
   if(!r.ok)throw r;
@@ -861,10 +864,10 @@ function render(){
  if(!sdTouched||!$('sd').value)$('sd').value=td;
  const sel=$('sd').value||td;
  let a=0,b=0,c=0;
- orders.forEach(o=>{const d=new Date(o.t+288e5).toISOString();if(o.paid){if(d.slice(0,10)===sel)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
+ orders.forEach(o=>{const d=new Date(paidT(o)+288e5).toISOString();if(o.paid){if(d.slice(0,10)===sel)a+=o.total;if(d.slice(0,7)===mo)b+=o.total}else c+=o.total});
  $('s1l').textContent=sel===td?'Hari ini':'Pemasukan '+sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4);
  $('sdr').hidden=sel===td;
- const inP=o=>{const d=new Date(o.t+288e5).toISOString();return pmMode==='a'?true:pmMode==='m'?d.slice(0,7)===mo:d.slice(0,10)===sel};
+ const inP=o=>{const d=new Date(paidT(o)+288e5).toISOString();return pmMode==='a'?true:pmMode==='m'?d.slice(0,7)===mo:d.slice(0,10)===sel};
  const pmOk=o=>!pmFilter||(o.paid&&inP(o)&&pmv(o)===pmFilter);
  renderPm(sel,td,inP);
  $('s1').textContent=rp(a);$('s2').textContent=rp(b);$('s3').textContent=rp(c);
@@ -880,7 +883,7 @@ function render(){
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
   const o=orders[+e.dataset.l];
   if(!wOk(o)){toast('Belum ditimbang. Timbang dulu sebelum Lunas');tab(1);showRc(o);openEw();return}
-  askLunas(o,m=>{o.paid=true;o.pay=m;o.s=0;persist();render();setSt();toast('Lunas via '+o.pay);sync()});
+  askLunas(o,m=>{o.paid=true;o.pay=m;o.pa=Date.now();o.s=0;persist();render();setSt();toast('Lunas via '+o.pay);sync()});
  });
  estTick();
 }
@@ -909,7 +912,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-042230';
+const BUILD='20261205-074249';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
