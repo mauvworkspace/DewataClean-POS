@@ -110,6 +110,7 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 #pmb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 #pmb .pmr{flex-direction:column;align-items:flex-start;gap:2px;margin-top:0;padding:6px 9px;border-width:1.5px;border-radius:10px}
 #pmb .pmr>b{font-size:14px}#pmb .pmr b{font-size:13px}#pmb .pmr small{font-size:11px}
+#pr[readonly]{background:#f1ecf8;color:var(--mute);cursor:not-allowed}
 #pmb .pmtot{grid-column:1/-1}
 #pmw .pmtot{margin-top:8px;padding-top:6px;font-size:14px}
 #pmw .pmt button{padding:5px 6px;font-size:12px}
@@ -225,7 +226,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
   <div class="card">
     <label for="nm" style="margin-top:0">Nama pelanggan</label>
     <input id="nm" maxlength="40" autocomplete="off">
-    <label for="ph">Nomor WhatsApp (opsional)</label>
+    <label for="ph" id="phl">Nomor WhatsApp (wajib)</label>
     <input id="ph" inputmode="tel" maxlength="20">
     <label>Paket</label>
     <div class="pk" id="pk"></div>
@@ -243,7 +244,7 @@ td button[data-l]{background:var(--acc);border-color:var(--acc);color:var(--ink)
     </div>
     <div class="g2">
       <div><label for="qty" id="ql">Berat (kg)</label><input id="qty" type="number" min="0" step="0.1" value="1" inputmode="decimal"></div>
-      <div><label for="pr">Harga satuan (Rp)</label><input id="pr" type="number" min="0" step="500" inputmode="numeric"></div>
+      <div><label for="pr">Harga satuan (Rp)</label><input id="pr" type="number" readonly tabindex="-1" aria-readonly="true" title="Harga mengikuti paket"></div>
     </div>
     <label for="nt">Catatan (opsional)</label>
     <input id="nt" maxlength="40" placeholder="Contoh: pisahkan baju putih">
@@ -574,7 +575,7 @@ function ptUi(){
  $('ptw').hidden=!pt;$('puw').hidden=pt;$('wbl').hidden=pt||-new Date().getTimezoneOffset()===480;$('tzn').hidden=pt;
  $('srl').hidden=pt;$('src').hidden=pt;
  $('qty').readOnly=pt;
- $('lcl').textContent='Lokasi (wajib)';
+ $('lcl').textContent='Lokasi (wajib)';$('phl').textContent=pt?'Nomor WhatsApp (opsional)':'Nomor WhatsApp (wajib)';
  ['lcl','lc','mpl','mp'].forEach(i=>$(i).hidden=pt);if(pt){$('lc').value='';$('mp').value=''}
  if(pt){
   const p=PROPS[$('pp').value]||{};
@@ -643,9 +644,10 @@ function tzHint(){
 $('save').onclick=async()=>{
  const pt=!!PK[cur].pt,pp=$('pp').value,PP=PROPS[pp]||{};
  const room=pt?$('rm').value.trim():'',cl=pt?R1($('wcl').value):0,tr=pt?R1($('wtr').value):0;
- const qty=pt?R1(cl+tr):+$('qty').value,price=+$('pr').value;
+ const qty=pt?R1(cl+tr):+$('qty').value,price=PK[cur].p;
  const name=$('nm').value.trim()||(pt?pp+' ('+PP.pic+')':'');
  if(!name){toast('Isi nama pelanggan dulu');$('nm').focus();return}
+ if(!pt&&$('ph').value.replace(/\D/g,'').length<8){toast('Isi nomor WhatsApp dulu');$('ph').focus();return}
  if(pt&&PP.room&&!room){toast('Isi nomor kamar dulu (untuk label kantong)');$('rm').focus();return}
  if(!pt&&!$('src').value){toast('Pilih asal pelanggan dulu');$('src').focus();return}
  if(!pt&&!$('lc').value.trim()){toast('Isi lokasi dulu');$('lc').focus();return}
@@ -921,7 +923,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-081052';
+const BUILD='20261205-081412';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
