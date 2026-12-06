@@ -546,11 +546,13 @@ const ptReady=o=>{
  while(PT_DAYS.indexOf((dow+add)%7)<0)add++;
  return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+add,PT_HOUR,0)-288e5;
 };
+const rdT=o=>String(o.rd||'').split('+')[0];
+const rdN=o=>{const m=String(o.rd||'').match(/\+(\d)$/);return m?+m[1]:null};
 const readyAt=o=>{
  if(PK[o.pk].pt)return ptReady(o);
  if(!(o.pu&&o.rd))return o.t+PK[o.pk].h*3600000;
- const a=pdOf(o).split('-').map(Number),b=o.rd.split(':').map(Number);
- return Date.UTC(a[0],a[1]-1,a[2]+(o.rd<o.pu||(o.rd===o.pu&&PK[o.pk].h>=24)?1:0),b[0],b[1])-288e5;
+ const a=pdOf(o).split('-').map(Number),b=rdT(o).split(':').map(Number),r=rdT(o),n=rdN(o);
+ return Date.UTC(a[0],a[1]-1,a[2]+(n!==null?n:(r<o.pu||(r===o.pu&&PK[o.pk].h>=24)?1:0)),b[0],b[1])-288e5;
 };
 const ptName=o=>(o.prop||'Partner')+(o.room?' room '+o.room:'');
 const fdS=t=>{const s=fdR(t);return s.slice(0,6)+', '+s.slice(-5)+' WITA'};
@@ -571,7 +573,7 @@ function buildReport(o){
  if(o.map)L.push('\u{1F5FA}\uFE0F '+o.map);
  if(o.rd){
   const rm=readyAt(o);
-  L.push('','\u23F3 Estimasi Selesai:','\u23F0 '+o.rd.replace(':','.')+(dayOf(rm)!==dayOf(o.t)?' ('+fdR(rm).slice(0,6)+')':''));
+  L.push('','\u23F3 Estimasi Selesai:','\u23F0 '+rdT(o).replace(':','.')+(dayOf(rm)!==dayOf(o.t)?' ('+fdR(rm).slice(0,6)+')':''));
  }
  return L.join('\n');
 }
@@ -975,7 +977,7 @@ function draw(o){
  x.fillStyle=o.paid?'#1B7F4B':'#B4541A';x.fillRect(L,y-30,R-L,52);
  x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText(o.paid?'PAID':P.pt?'UNPAID':'UNPAID, PAY ON PICK-UP',W/2,y+7);y+=76;
  if(o.pu){const pm=pickAt(o);row('Pick-up Time',o.pu+(dayOf(pm)!==dayOf(o.t)?' ('+fdE(pm).slice(0,6)+')':''),y,1);y+=38}
- if(o.rd){row('Ready At',o.rd,y,1);y+=38}
+ if(o.rd){const rm2=readyAt(o);row('Ready At',rdT(o)+(dayOf(rm2)!==dayOf(pickAt(o))?' ('+fdE(rm2).slice(0,6)+')':''),y,1);y+=38}
  if(P.pt&&!PT_AUTO){row('Collected',fdE(o.t),y,1);y+=56}else{
  row(P.pt?'Estimated return':'Estimated ready in '+P.e,'',y);y+=36;
  x.fillStyle='#3b2f63';x.font='bold 24px sans-serif';x.textAlign='left';x.fillText(fdE(readyAt(o)),L,y);y+=60}
@@ -1190,7 +1192,7 @@ function openOe(o){
   f('dn','Waktu terkirim (WITA, kosong = belum)',I('dn','datetime-local',toLoc(o.dn)))+
   '<div class="full"><label style="display:flex;align-items:center;font-size:14px;color:var(--ink)"><input id="oe_wt" type="checkbox"'+(wOk(o)?' checked':'')+'>Sudah ditimbang</label></div>'+
  '</div><div class="oeh">Jadwal</div><div class="oeg">'+
-  f('pu','Jam pickup',I('pu','time',o.pu||''))+f('rd','Estimasi selesai (jam)',I('rd','time',o.rd||'')+'<div class="oemn" style="color:var(--mute)"><a href="#" id="oe_rdauto">Hitung dari jam pickup + durasi paket</a></div>')+f('pd','Tanggal pickup',I('pd','date',o.pd||''))+
+  f('pu','Jam pickup',I('pu','time',o.pu||''))+f('rd','Estimasi selesai (jam)',I('rd','time',rdT(o))+'<div class="oemn" style="color:var(--mute)"><a href="#" id="oe_rdauto">Hitung dari jam pickup + durasi paket</a></div>')+f('rdd','Tanggal selesai (WITA)',I('rdd','date',o.rd&&!PK[o.pk].pt?dayOf(readyAt(o)):''))+f('pd','Tanggal pickup',I('pd','date',o.pd||''))+
  '</div><div class="oeh">Lokasi dan catatan</div><div class="oeg">'+
   f('loc','Lokasi',I('loc','text',o.loc||'','maxlength="200"'),'full')+f('map','Link Google Maps',I('map','url',o.map||'','maxlength="300"'),'full')+
   f('note','Catatan order','<textarea id="oe_note" rows="2" maxlength="200">'+esc(o.note||'')+'</textarea>','full')+
@@ -1198,7 +1200,12 @@ function openOe(o){
  '</div>';
  const auto=tot(o.pk,o.qty,o.price,o.km,o.ds||0);oeMan=auto!==o.total;$('oe_mn').hidden=!oeMan;
  ['qty','cl','tr','price','km','ds'].forEach(i=>oq(i).oninput=()=>{oeCalc()});
- const rdAuto=()=>{const pu=oq('pu').value,P=PK[oq('pk').value];if(pu&&!P.pt)oq('rd').value=addMin(pu,P.h*60)};
+ const pdv=()=>oq('pd').value||pdOf(oeO);
+ const dayAdd=(d,n)=>{const a=d.split('-').map(Number);return new Date(Date.UTC(a[0],a[1]-1,a[2]+n)).toISOString().slice(0,10)};
+ const n0=(pu,rd,P)=>(rd<pu||(rd===pu&&P.h>=24))?1:0;
+ const rdDate=()=>{const pu=oq('pu').value,rd=oq('rd').value,P=PK[oq('pk').value];if(pu&&rd&&!P.pt)oq('rdd').value=dayAdd(pdv(),n0(pu,rd,P))};
+ const rdAuto=()=>{const pu=oq('pu').value,P=PK[oq('pk').value];if(pu&&!P.pt){const a=pu.split(':').map(Number),v=a[0]*60+a[1]+P.h*60;oq('rd').value=addMin(pu,P.h*60);oq('rdd').value=dayAdd(pdv(),Math.floor(v/1440))}};
+ oq('rd').oninput=rdDate;oq('pd').oninput=rdDate;
  oq('pk').onchange=()=>{oq('price').value=PK[oq('pk').value].p;rdAuto();oeUi();oeCalc()};
  oq('pu').oninput=rdAuto;
  $('oe_rdauto').onclick=ev=>{ev.preventDefault();rdAuto();toast('Estimasi selesai dihitung ulang')};
@@ -1208,13 +1215,20 @@ function openOe(o){
  const c=$('oe'),close=()=>{c.classList.remove('on');document.removeEventListener('keydown',kd);oeO=null};
  const kd=ev=>{if(ev.key==='Escape')close()};
  $('oec').onclick=close;
+ const rdSave=()=>{
+  const rd=oq('rd').value,rdd=oq('rdd').value,pu=oq('pu').value,P=PK[oq('pk').value];
+  if(!rd||!rdd||P.pt)return rd;
+  const a=pdv().split('-').map(Number),b=rdd.split('-').map(Number),n=Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/864e5);
+  return n===n0(pu,rd,P)?rd:rd+'+'+Math.max(0,Math.min(9,n));
+ };
  $('oes').onclick=async()=>{
   const g=id=>oq(id).value,pk=g('pk'),P=PK[pk];
   const fo={no:g('no').trim(),name:g('name').trim(),phone:g('phone').trim(),src:g('src'),pk,
    qty:+g('qty')||0,cl:P.pt?+g('cl')||0:0,tr:P.pt?+g('tr')||0:0,prop:g('prop').trim(),room:g('room').trim(),
    price:+g('price')||0,km:P.dl?+g('km')||0:0,ds:Math.round(+g('ds')||0),total:g('total')===''?'':Math.round(+g('total')),
    paid:g('paid')==='1',pay:g('pay'),pa:fromLoc(g('pa')),dn:fromLoc(g('dn')),wt:oq('wt').checked,
-   pu:g('pu'),rd:g('rd'),pd:g('pd'),loc:g('loc').trim(),map:g('map').trim(),note:g('note').trim(),cn:g('cn').trim()};
+   pu:g('pu'),rd:rdSave(),pd:g('pd'),loc:g('loc').trim(),map:g('map').trim(),note:g('note').trim(),cn:g('cn').trim()};
+  if(oq('rdd').value&&oq('rd').value&&!P.pt&&oq('rdd').value<pdv()){toast('Tanggal selesai tidak boleh sebelum tanggal pickup');return}
   if(!fo.no){toast('Nomor nota tidak boleh kosong');return}
   if(!fo.name){toast('Nama pelanggan tidak boleh kosong');return}
   if(P.pt?!(fo.cl+fo.tr>0||fo.qty>0):!(fo.qty>0)){toast('Jumlah harus lebih dari 0');return}
@@ -1439,7 +1453,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261206-092517';
+const BUILD='20261206-151711';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
