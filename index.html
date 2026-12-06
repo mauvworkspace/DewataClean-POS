@@ -933,6 +933,7 @@ $('rpc').onclick=async()=>{
 $('rpwa').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent($('rpt').value),'_blank')};
 
 // ====== Edit timbangan: berat diubah, total otomatis = berat x harga satuan ======
+const live=o=>orders.find(x=>x.t===o.t)||o;
 const ewOrder=()=>last&&(orders.find(x=>x.t===last.t)||last);
 const fmtQ=n=>String(Math.round(n*100)/100).replace('.',',');
 const ewQ=o=>PK[o.pk].pt?R1(+$('ewcl').value+ +$('ewtr').value):Math.round((+$('ewq').value||0)*100)/100;
@@ -1039,7 +1040,7 @@ function askUndo(o){
   try{
    const r=await api('undeliver',{t:o.t});
    if(!r.ok)throw r;
-   Object.assign(o,r.order,{s:1});o.dn=0;delete o.wdn;
+   o=live(o);Object.assign(o,r.order,{s:1});o.dn=0;delete o.wdn;
    persist();close();render();setSt();toast('Status Selesai dibatalkan: '+o.no)
   }catch(x){close();toast(oeErr(x))}
   finally{$('ody').disabled=false}
@@ -1128,7 +1129,7 @@ function openOe(o){
   try{
    const r=await api('adminsave',{t:oeO.t,f:fo});
    if(!r.ok)throw r;
-   const o2=oeO;Object.assign(o2,r.order,{s:1});delete o2.wq;delete o2.wdn;delete o2.wcn;
+   const o2=live(oeO);Object.assign(o2,r.order,{s:1});delete o2.wq;delete o2.wdn;delete o2.wcn;
    persist();close();render();setSt();toast('Perubahan disimpan');
   }catch(x){toast(oeErr(x))}
   finally{b.disabled=false;b.textContent='Simpan perubahan'}
@@ -1204,16 +1205,16 @@ function render(){
  vwUi();
  if(orders.length&&!$('tb').innerHTML.trim())$('tb').innerHTML='<div class="empty">Tidak ada pesanan untuk penyaring ini</div>';
  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{
-  const o=orders[+e.dataset.d];
+  let o=orders[+e.dataset.d];
   if(!wOk(o)){toast('Belum ditimbang. Timbang dulu sebelum Selesai');tab(1);showRc(o);openEw();return}
-  askDone(o,()=>{o.dn=Date.now();o.wdn=1;o.s=0;persist();render();setSt();toast('Ditandai selesai: '+o.no);sync()});
+  askDone(o,()=>{o=live(o);o.dn=Date.now();o.wdn=1;o.s=0;persist();render();setSt();toast('Ditandai selesai: '+o.no);sync()});
  });
  $('tb').querySelectorAll('[data-n]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.n])});
  $('tb').querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{tab(1);showRc(orders[+e.dataset.w]);openEw()});
  $('tb').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{
-  const o=orders[+e.dataset.l];
+  let o=orders[+e.dataset.l];
   if(!wOk(o)){toast('Belum ditimbang. Timbang dulu sebelum Lunas');tab(1);showRc(o);openEw();return}
-  askLunas(o,m=>{o.paid=true;o.pay=m;o.pa=Date.now();o.s=0;persist();render();setSt();toast('Lunas via '+o.pay);sync()});
+  askLunas(o,m=>{o=live(o);o.paid=true;o.pay=m;o.pa=Date.now();o.s=0;persist();render();setSt();toast('Lunas via '+o.pay);sync()});
  });
  if(cnEdit){const ta=$('tb').querySelector('[data-cnx]');if(ta){ta.value=cnEdit.v;ta.oninput=()=>{cnEdit.v=ta.value};if(cnFocus){ta.focus();try{ta.setSelectionRange(cnSel[0],cnSel[1])}catch(e){}}}}
  $('tb').querySelectorAll('[data-cn]').forEach(e=>e.onclick=()=>{const o=orders[+e.dataset.cn];cnEdit={t:o.t,orig:o.cn||'',v:o.cn||''};cnFocus=true;cnSel=[(o.cn||'').length,(o.cn||'').length];render()});
@@ -1256,7 +1257,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-223109';
+const BUILD='20261206-014133';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
