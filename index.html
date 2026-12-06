@@ -138,7 +138,7 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 @media(max-width:480px){#pmb{grid-template-columns:repeat(2,1fr)}.sum{gap:6px}.sum div{padding:8px}.sum small{font-size:11px}.sum b{font-size:13px;white-space:nowrap}.sum input[type=date]{font-size:11px;padding:3px 4px}}
 .lunas{color:var(--ok);font-weight:700}.belum{color:var(--warn);font-weight:700}
 .empty{color:var(--mute);text-align:center;padding:22px 0}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%;display:none;z-index:5}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90%;display:none;z-index:70}
 .hint{font-size:13px;color:var(--mute);margin-top:8px}
 .auto{background:var(--pale);border-radius:10px;padding:11px 12px;font-size:15px;color:var(--ink);line-height:1.4}
 .ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:10px 0 0}
@@ -240,6 +240,7 @@ body.locked #aib{display:none}
 #aio{margin-top:12px;font-size:13px}
 #aio .res{background:var(--pale);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
 #aio .res b{color:var(--mute);font-weight:600}
+#aio .aq input,#aio .aq select{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #aio .res i{color:#b3261e;font-style:normal}
 #aif{margin-top:10px;width:100%;border:0;border-radius:12px;padding:12px;background:#1B7F4B;color:#fff;font:700 14px inherit;cursor:pointer}
 </style>
@@ -403,7 +404,7 @@ body.locked #aib{display:none}
 <div id="ai" role="dialog" aria-modal="true" aria-labelledby="ait2"><div class="bx">
 <button type="button" id="aix" aria-label="Tutup">×</button>
 <h3 id="ait2">✨ Isi form dari chat</h3>
-<div class="hint">Tempel teks chat pelanggan atau lampirkan screenshot. Hasilnya diisikan ke form Kasir, kamu cek dulu sebelum Buat Nota.</div>
+<div class="hint">Tempel teks chat pelanggan atau lampirkan screenshot. Kalau datanya lengkap, nota langsung dibuat. Kalau ada yang kurang, kamu diminta melengkapi dulu. Berat tetap ditimbang belakangan.</div>
 <textarea id="ait" placeholder="Tempel chat di sini..."></textarea>
 <div class="air"><button type="button" id="aiimg">📎 Gambar</button><img id="aip" alt=""><input type="file" id="aif0" accept="image/*" hidden><button type="button" id="aigo">Baca chat</button></div>
 <div id="aio"></div>
@@ -672,24 +673,55 @@ $('aigo').onclick=async()=>{
  }catch(e){$('aio').textContent='Gagal terhubung ('+e.message+'). Cek koneksi atau deploy Code.gs terbaru.'}
  finally{$('aigo').disabled=false}
 };
-function aiRender(){
- const d=aiRes,P=d.pk?PK[d.pk].n:'';
- const row=(k,v,warn)=>`<b>${k}</b><span>${v?esc(v):'<i>'+(warn||'tidak ada')+'</i>'}</span>`;
- $('aio').innerHTML='<div class="res">'+row('Nama',d.name,'cek')+row('WhatsApp',d.phone,'cek')+row('Lokasi',d.loc,'cek')+row('Paket',P,'pilih manual')+row('Pickup',d.pu,'isi manual / secepatnya')+row('Catatan',d.note)+row('Bayar',d.pay,'belum disebut')+'</div><button type="button" id="aif">Isi ke form Kasir</button>';
- $('aif').onclick=aiFill;
-}
-function aiFill(){
- const d=aiRes;tab(1);
+function aiApply(d){
+ tab(1);
  if(d.pk){const b=$('pk').querySelector('[data-k="'+d.pk+'"]');if(b)b.click()}
  if(d.name)$('nm').value=d.name;
  if(d.phone)$('ph').value=d.phone;
  if(d.loc)$('lc').value=d.loc;
  if(d.note)$('nt').value=d.note;
+ if(d.src)$('src').value=d.src;
  if(d.pu){const [h,m]=d.pu.split(':');$('puh').value=String(+h).padStart(2,'0');$('pum').value=m;$('puh').dispatchEvent(new Event('change'))}
- calc();aiShow(false);$('ait').value='';aiImg=null;$('aip').style.display='none';
- toast('Form terisi. Cek dulu: berat, asal pelanggan'+(d.pu?'':', jam pickup')+(d.pay?' (bayar: '+d.pay+')':'')+'.');
+ calc();
 }
-
+const aiMissing=()=>{
+ const m=[];
+ if(!$('nm').value.trim())m.push('nm');
+ if($('ph').value.replace(/\D/g,'').length<8)m.push('ph');
+ if(PK[cur].pt)return m;
+ if(!aiPkSet)m.push('pk');
+ if(!$('lc').value.trim())m.push('lc');
+ if(!$('src').value)m.push('src');
+ if(!getT('puh','pum'))m.push('pu');
+ if(PK[cur].dl&&!$('dk').value)m.push('dk');
+ return m;
+};
+let aiPkSet=false;
+const nowHM=()=>{const d=new Date(Date.now()+9e5);return String(d.getHours()).padStart(2,'0')+':'+String(Math.ceil(d.getMinutes()/5)*5%60).padStart(2,'0')};
+function aiAsk(m){
+ const L={nm:'Nama pelanggan',ph:'Nomor WhatsApp',pk:'Paket',lc:'Lokasi',src:'Asal pelanggan',pu:'Jam pickup',dk:'Jarak antar'};
+ const pkOpts='<option value="">Pilih paket</option>'+Object.entries(PK).filter(e=>!e[1].pt).map(e=>'<option value="'+e[0]+'">'+e[1].n+'</option>').join('');
+ const inp={nm:'<input id="aq_nm" maxlength="40">',ph:'<input id="aq_ph" inputmode="tel" maxlength="20">',lc:'<input id="aq_lc" maxlength="200">',
+  pk:'<select id="aq_pk">'+pkOpts+'</select>',src:'<select id="aq_src">'+$('src').innerHTML+'</select>',pu:'<input id="aq_pu" type="time" value="'+nowHM()+'">',dk:'<select id="aq_dk">'+$('dk').innerHTML+'</select>'};
+ $('aio').innerHTML='<div class="res aq"><span style="grid-column:1/3">Chat belum lengkap. Lengkapi bagian ini lalu nota dibuat otomatis:</span>'+m.map(k=>'<b>'+L[k]+'</b>'+inp[k]).join('')+'</div><button type="button" id="aif">Buat nota</button>';
+ m.forEach(k=>{const e=$('aq_'+k);if(e&&$(k==='pu'?'puh':k)&&k!=='pu'&&k!=='pk'&&$(k).value)e.value=$(k).value});
+ $('aif').onclick=()=>{
+  const g=k=>($('aq_'+k)?$('aq_'+k).value.trim():'');
+  if(m.includes('pk')&&g('pk')){const b=$('pk').querySelector('[data-k="'+g('pk')+'"]');if(b){b.click();aiPkSet=true}}
+  ['nm','ph','lc','src','dk'].forEach(k=>{if(m.includes(k)&&g(k))$(k).value=g(k)});
+  if(m.includes('pu')&&g('pu')){const [h,mi]=g('pu').split(':');$('puh').value=h;$('pum').value=mi;$('puh').dispatchEvent(new Event('change'))}
+  calc();
+  const m2=aiMissing();
+  if(m2.length){toast('Masih kurang: '+m2.map(k=>L[k]).join(', '));return}
+  aiFinish();
+ };
+}
+function aiFinish(){aiShow(false);$('ait').value='';aiImg=null;$('aip').style.display='none';$('aio').innerHTML='';$('save').click()}
+function aiRender(){
+ const d=aiRes;aiPkSet=!!d.pk;aiApply(d);
+ const m=aiMissing();
+ if(!m.length)aiFinish();else aiAsk(m);
+}
 function drawPk(){
  const bt=([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' '+v.u:''}</span></button>`;
  const en=Object.entries(PK);
@@ -1224,7 +1256,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261205-220751';
+const BUILD='20261205-223109';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
