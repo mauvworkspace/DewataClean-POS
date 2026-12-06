@@ -57,7 +57,7 @@ body.locked #clk{display:none}
 #clk .wib{background:#0f7c7c}
 @media(max-width:480px){#clk span{font-size:16px}#clk i{display:none}}
 .nv{position:fixed;top:0;left:0;right:0;z-index:60;background:#3b2f63;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:center;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.nv button{background:#fbdc8a;color:#3b2f63;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
+.nv button{animation:nvp 1.1s ease-in-out infinite;background:#fbdc8a;color:#3b2f63;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
 .btn.dn{background:#1B7F4B;color:#fff}
 .dsr{display:grid;grid-template-columns:1fr 92px;gap:10px}
 .rcnw{background:#c0392b;color:#fff;font-weight:800;border-radius:12px;padding:12px 14px;margin:0 0 12px;text-align:center;animation:ewarn 1s ease-in-out infinite}
@@ -67,6 +67,8 @@ body.locked #clk{display:none}
 .est.late{display:inline-block;color:#fff;background:#c0392b;border-radius:7px;padding:3px 8px;animation:ewarn 1s ease-in-out infinite}
 .est.done{color:var(--mute);font-weight:600}
 @keyframes epulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.06)}}
+@keyframes nvp{0%,100%{box-shadow:0 0 0 0 rgba(251,220,138,.8);transform:scale(1)}50%{box-shadow:0 0 0 9px rgba(251,220,138,0);transform:scale(1.05)}}
+@keyframes owarn{0%,100%{box-shadow:0 0 0 0 rgba(232,89,12,.7)}50%{box-shadow:0 0 0 8px rgba(232,89,12,0)}}
 @keyframes ewarn{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.65)}50%{box-shadow:0 0 0 7px rgba(192,57,43,0)}}
 @media(prefers-reduced-motion:reduce){.est.soon,.est.late{animation:none}}
 .ph{grid-column:1/-1;margin-top:6px;padding-top:10px;border-top:1px dashed var(--line);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -247,6 +249,19 @@ body.locked #aib{display:none}
 #aio .aq input,#aio .aq select{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #aio .res i{color:#b3261e;font-style:normal}
 #aif{margin-top:10px;width:100%;border:0;border-radius:12px;padding:12px;background:#1B7F4B;color:#fff;font:700 14px inherit;cursor:pointer}
+
+/* ===== Peringatan deadline melayang ===== */
+#dla{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:55;width:min(94vw,440px)}
+#dlb{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:10px 14px;font:800 14px inherit;color:#fff;background:#e8590c;cursor:pointer;animation:owarn 1.1s ease-in-out infinite}
+#dla.late #dlb{background:#c0392b;animation-name:ewarn}
+#dll{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #3b2f6355;max-height:50vh;overflow:auto}
+#dll button{display:flex;width:100%;justify-content:space-between;gap:10px;border:0;background:none;padding:10px 14px;font:600 13.5px inherit;color:var(--ink);text-align:left;cursor:pointer;border-bottom:1px solid var(--line)}
+#dll button:last-child{border-bottom:0}
+#dll .lt{color:#c0392b;font-weight:800;white-space:nowrap}
+#dll .sn2{color:#e8590c;font-weight:800;white-space:nowrap}
+.oc.hl{outline:3px solid #fbdc8a}
+body.locked #dla{display:none}
+@media(prefers-reduced-motion:reduce){#dlb,.nv button{animation:none}}
 </style>
 </head>
 <body class="locked">
@@ -390,6 +405,7 @@ body.locked #aib{display:none}
   <label style="margin-top:14px">Dibayar lewat</label>
   <div class="row"><button class="btn" data-m="Tunai">Tunai</button><button class="btn sec" data-m="QRIS">QRIS</button><button class="btn sec" data-m="Transfer">Transfer</button><button class="btn line" id="cfn">Batal, belum lunas</button></div>
 </div></div>
+<div id="dla" hidden><button type="button" id="dlb"></button><div id="dll" hidden></div></div>
 <div id="nv" class="nv" hidden role="status"><span>Versi baru aplikasi tersedia.</span><button type="button" id="nvb">Muat ulang sekarang</button></div>
 <div id="clk" aria-label="Jam WITA dan WIB">
   <div class="wita"><b>WITA</b><em><span id="ckA">--:--:--</span><small id="cdA"></small></em><i>Bali</i></div>
@@ -506,7 +522,7 @@ function buildReport(o){
 }
 let orders=[],cur='e2',last=null,dl=null;
 try{orders=JSON.parse(localStorage.getItem('dcl-orders')||'[]')}catch(e){}
-const persist=()=>{try{localStorage.setItem('dcl-orders',JSON.stringify(orders))}catch(e){}};
+const persist=()=>{try{localStorage.setItem('dcl-orders',JSON.stringify(orders))}catch(e){}if(typeof dlTick==='function')try{dlTick()}catch(e){}};
 (window.claude?window.claude.use('downloads'):Promise.resolve(null)).then(d=>dl=d).catch(()=>{});
 
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(()=>t.style.display='none',3200)}
@@ -546,7 +562,7 @@ const ocCard=(o,i,n,tot)=>{
  const est=P.pt&&!PT_AUTO?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`;
  const mu=mapOk(o)?o.map:(o.loc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.loc+' Bali'):''),loc=(o.loc||mu||wa)?`<div class="oc-loc">${o.loc?(mu?'<a class="ll" href="'+esc(mu)+'" target="_blank" rel="noopener">\u{1F4CD} '+esc(o.loc)+'</a>':'<span>\u{1F4CD} '+esc(o.loc)+'</span>'):''}${mu?`<a href="${esc(mu)}" target="_blank" rel="noopener">\u{1F5FA}️ Maps</a>`:''}${wa?`<a class="wa" href="${wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="#25D366" d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2zm5.8 14.1c-.25.7-1.43 1.3-1.98 1.35-.5.05-1.13.07-1.8-.12-.42-.13-.95-.31-1.64-.6-2.9-1.25-4.8-4.17-4.94-4.37-.14-.2-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.3.58-.37.78-.37h.56c.18 0 .42-.07.65.5l.9 2.2c.07.15.1.3.02.48-.08.17-.12.28-.25.43l-.37.43c-.12.13-.25.27-.1.53.15.25.65 1.07 1.4 1.73.96.86 1.78 1.13 2.03 1.25.25.13.4.1.55-.07.15-.18.64-.75.8-1 .17-.27.34-.22.57-.13l1.82.86c.25.12.4.18.47.28.06.1.06.6-.19 1.3z"/></svg>Whatsapp</a>`:''}</div>`:'';
  const menu=isOwner()?`<button type="button" class="oc-more" data-mo="${i}" aria-label="Menu owner" aria-haspopup="true">⋯</button>${ocMenu===o.t?`<div class="oc-menu" role="menu"><button type="button" data-oe="${i}">✏️ Edit pesanan</button>${o.dn?`<button type="button" data-ou="${i}">↩️ Batalkan selesai</button>`:''}<button type="button" class="dg" data-od="${i}">\u{1F5D1}️ Hapus nota</button></div>`:''}`:'';
- return `<article class="oc ${o.dn?'rd':'rp'}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b><span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span>${wa?`<a class="oc-ph" href="${wa}" target="_blank" rel="noopener">\u{1F4DE} ${esc(o.phone)}</a>`:`<span class="oc-ph">\u{1F4DE} ${esc(o.phone)}</span>`}`:''}</div><b class="oc-total">${rp(o.total)}</b></div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(o.pay)+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb" title="Lunas'+(o.pay?' · '+esc(o.pay):'')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
+ return `<article class="oc ${o.dn?'rd':'rp'}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b><span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span>${wa?`<a class="oc-ph" href="${wa}" target="_blank" rel="noopener">\u{1F4DE} ${esc(o.phone)}</a>`:`<span class="oc-ph">\u{1F4DE} ${esc(o.phone)}</span>`}`:''}</div><b class="oc-total">${rp(o.total)}</b></div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(o.pay)+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb" title="Lunas'+(o.pay?' · '+esc(o.pay):'')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
 };
 const clean=o=>({cn:o.cn||'',pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
@@ -1155,6 +1171,29 @@ function estTick(){
   if(e.textContent!==x)e.textContent=x;
  });
 }
+
+// ===== Peringatan deadline melayang: pesanan terlambat atau kurang dari 1 jam lagi =====
+let dlOpen=false;
+function dlTick(){
+ const a=$('dla');if(!a)return;
+ const n=Date.now(),L=[];
+ if(cred)orders.forEach(o=>{if(o.dn||!PK[o.pk]||(PK[o.pk].pt&&!PT_AUTO))return;const d=readyAt(o)-n;if(d<=36e5)L.push({o,d})});
+ L.sort((x,y)=>x.d-y.d);
+ if(!L.length){a.hidden=true;dlOpen=false;return}
+ const late=L.filter(x=>x.d<0).length,soon=L.length-late;
+ a.hidden=false;a.classList.toggle('late',late>0);
+ $('dlb').textContent='\u26A0\uFE0F '+(late?late+' terlambat':'')+(late&&soon?' \u00b7 ':'')+(soon?soon+' hampir selesai':'')+(dlOpen?' \u25B4':' \u25BE');
+ $('dll').hidden=!dlOpen;
+ $('dll').innerHTML=dlOpen?L.slice(0,8).map(x=>'<button type="button" data-g="'+x.o.t+'"><span>'+esc(x.o.name)+'</span><span class="'+(x.d<0?'lt':'sn2')+'">'+(x.d<0?'terlambat '+fm(Math.round(-x.d/6e4)):fm(Math.round(x.d/6e4))+' lagi')+'</span></button>').join(''):'';
+ $('dll').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
+  dlOpen=false;tab(2);dlTick();
+  setTimeout(()=>{const c=$('tb').querySelector('[data-ct="'+b.dataset.g+'"]');
+   if(!c){toast('Pesanan tersembunyi oleh penyaring. Pilih Semua dulu.');return}
+   c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),2500)},150);
+ });
+}
+$('dlb').onclick=()=>{dlOpen=!dlOpen;dlTick()};
+setInterval(()=>{if(!document.hidden)dlTick()},15000);
 document.addEventListener('click',e=>{if(ocMenu&&!e.target.closest('.oc-more,.oc-menu'))closeMenu()});
 setInterval(()=>{if(!document.hidden&&!$('p2').hidden)estTick()},15000);
 // Kartu pemasukan: tanggal bisa dipilih (bawaan hari ini, WITA). Dihitung dari pesanan Lunas pada tanggal order tersebut.
@@ -1261,7 +1300,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261206-020212';
+const BUILD='20261206-022014';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
