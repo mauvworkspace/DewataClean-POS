@@ -262,6 +262,28 @@ body.locked #aib{display:none}
 .oc.hl{outline:3px solid #fbdc8a}
 body.locked #dla{display:none}
 @media(prefers-reduced-motion:reduce){#dlb,.nv button{animation:none}}
+
+/* ===== Izin owner untuk ubah timbangan ===== */
+#rq,#rv{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:14px;z-index:46}
+#rq.on,#rv.on{display:flex}
+#rq .bx,#rv .bx{background:var(--card);border-radius:20px;padding:18px;max-width:460px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px #3b2f6366}
+#rq h3,#rv h3{margin:0 0 8px;font-size:17px}
+#rq .df{background:var(--pale);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+#rq textarea{width:100%;box-sizing:border-box;min-height:70px;font:inherit;font-size:14px;padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.rqa{display:flex;gap:8px;margin-top:12px}
+.rqa button{flex:1;min-height:42px;border-radius:12px;font:700 14px inherit;cursor:pointer;border:1.5px solid var(--pri);background:transparent;color:var(--pri)}
+.rqa button.pri{background:var(--pri);color:#fff}
+.rqa button.ok{background:#1B7F4B;border-color:#1B7F4B;color:#fff}
+.rqa button.no{border-color:#b3261e;color:#b3261e}
+#rqb{position:fixed;right:14px;bottom:82px;z-index:9;display:none;border:0;border-radius:99px;padding:11px 16px;background:#7c3aed;color:#fff;font:800 14px inherit;cursor:pointer;box-shadow:0 6px 18px #3b2f6366;animation:rqp 1.1s ease-in-out infinite}
+body.owner.hasreq #rqb{display:block}
+body.locked #rqb{display:none}
+@keyframes rqp{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.75)}50%{box-shadow:0 0 0 10px rgba(124,58,237,0)}}
+.rvi{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-size:14px}
+.rvi b{color:var(--ink)}
+.rvi .nt{color:var(--mute);font-style:italic;margin-top:4px}
+.oc-chip.pend{background:#ede4ff;color:#5b21b6}
+@media(prefers-reduced-motion:reduce){#rqb{animation:none}}
 </style>
 </head>
 <body class="locked">
@@ -429,6 +451,21 @@ body.locked #dla{display:none}
 <div class="air"><button type="button" id="aiimg">📎 Gambar</button><img id="aip" alt=""><input type="file" id="aif0" accept="image/*" hidden><button type="button" id="aigo">Baca chat</button></div>
 <div id="aio"></div>
 </div></div>
+
+<button type="button" id="rqb" aria-label="Permintaan ubah timbangan"></button>
+<div id="rq" role="dialog" aria-modal="true" aria-labelledby="rqt"><div class="bx">
+<h3 id="rqt">Perlu izin owner</h3>
+<div class="hint">Pesanan ini sudah ditimbang. Perubahan timbangan baru berlaku setelah owner menyetujui.</div>
+<div class="df" id="rqd"></div>
+<label for="rqn" class="hint">Catatan untuk owner (opsional)</label>
+<textarea id="rqn" maxlength="300" placeholder="Contoh: salah baca timbangan"></textarea>
+<div class="rqa"><button type="button" id="rqc">Batal</button><button type="button" class="pri" id="rqs">Minta izin owner</button></div>
+</div></div>
+<div id="rv" role="dialog" aria-modal="true" aria-labelledby="rvt"><div class="bx">
+<h3 id="rvt">Permintaan ubah timbangan</h3>
+<div id="rvl"></div>
+<div class="rqa"><button type="button" id="rvx">Tutup</button></div>
+</div></div>
 <div id="oe" role="dialog" aria-modal="true" aria-labelledby="oet"><div class="bx">
   <h3 id="oet">Edit pesanan (Owner)</h3><p id="oem" style="color:var(--mute);font-size:13px"></p>
   <div id="oef"></div>
@@ -562,7 +599,7 @@ const ocCard=(o,i,n,tot)=>{
  const est=P.pt&&!PT_AUTO?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`;
  const mu=mapOk(o)?o.map:(o.loc?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(o.loc+' Bali'):''),loc=(o.loc||mu||wa)?`<div class="oc-loc">${o.loc?(mu?'<a class="ll" href="'+esc(mu)+'" target="_blank" rel="noopener">\u{1F4CD} '+esc(o.loc)+'</a>':'<span>\u{1F4CD} '+esc(o.loc)+'</span>'):''}${mu?`<a href="${esc(mu)}" target="_blank" rel="noopener">\u{1F5FA}️ Maps</a>`:''}${wa?`<a class="wa" href="${wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="#25D366" d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2zm5.8 14.1c-.25.7-1.43 1.3-1.98 1.35-.5.05-1.13.07-1.8-.12-.42-.13-.95-.31-1.64-.6-2.9-1.25-4.8-4.17-4.94-4.37-.14-.2-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.3.58-.37.78-.37h.56c.18 0 .42-.07.65.5l.9 2.2c.07.15.1.3.02.48-.08.17-.12.28-.25.43l-.37.43c-.12.13-.25.27-.1.53.15.25.65 1.07 1.4 1.73.96.86 1.78 1.13 2.03 1.25.25.13.4.1.55-.07.15-.18.64-.75.8-1 .17-.27.34-.22.57-.13l1.82.86c.25.12.4.18.47.28.06.1.06.6-.19 1.3z"/></svg>Whatsapp</a>`:''}</div>`:'';
  const menu=isOwner()?`<button type="button" class="oc-more" data-mo="${i}" aria-label="Menu owner" aria-haspopup="true">⋯</button>${ocMenu===o.t?`<div class="oc-menu" role="menu"><button type="button" data-oe="${i}">✏️ Edit pesanan</button>${o.dn?`<button type="button" data-ou="${i}">↩️ Batalkan selesai</button>`:''}<button type="button" class="dg" data-od="${i}">\u{1F5D1}️ Hapus nota</button></div>`:''}`:'';
- return `<article class="oc ${o.dn?'rd':'rp'}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b><span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span>${wa?`<a class="oc-ph" href="${wa}" target="_blank" rel="noopener">\u{1F4DE} ${esc(o.phone)}</a>`:`<span class="oc-ph">\u{1F4DE} ${esc(o.phone)}</span>`}`:''}</div><b class="oc-total">${rp(o.total)}</b></div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(o.pay)+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb" title="Lunas'+(o.pay?' · '+esc(o.pay):'')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
+ return `<article class="oc ${o.dn?'rd':'rp'}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b><span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span>${wa?`<a class="oc-ph" href="${wa}" target="_blank" rel="noopener">\u{1F4DE} ${esc(o.phone)}</a>`:`<span class="oc-ph">\u{1F4DE} ${esc(o.phone)}</span>`}`:''}</div><b class="oc-total">${rp(o.total)}</b></div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${reqOf(o)?'<span class="oc-chip pend">\u23F3 Menunggu izin owner</span>':''}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(o.pay)+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb" title="Lunas'+(o.pay?' · '+esc(o.pay):'')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
 };
 const clean=o=>({cn:o.cn||'',pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
@@ -596,7 +633,7 @@ async function sync(){
   }
   for(const o of orders.filter(x=>x.wq)){
    const sq=o.wq,rw=await api('reweigh',{t:o.t,qty:sq,cl:o.cl,tr:o.tr,ds:o.ds||0,wt:1});
-   if(!rw.ok)throw rw;
+   if(!rw.ok){if(rw.error==='needapproval'){delete o.wq;toast('Perubahan timbangan butuh izin owner, tidak disimpan');continue}throw rw}
    if(o.wq===sq){merge(o,rw.order);delete o.wq}
   }
   for(const o of orders.filter(x=>x.wcn)){
@@ -606,13 +643,14 @@ async function sync(){
   }
   const r=await api('list');
   if(!r.ok)throw r;
+  reqs=r.reqs||[];
   const ids=new Set(r.orders.map(o=>o.t));
   const pend=orders.filter(x=>x.s!==1&&!ids.has(x.t));
   const loc=new Map(orders.filter(x=>x.s!==1).map(x=>[x.t,x]));
   const wq=new Map(orders.filter(x=>x.wq).map(x=>[x.t,x]));
   const cnp=new Map(orders.filter(x=>x.wcn).map(x=>[x.t,x]));
   orders=r.orders.filter(o=>PK[o.pk]).map(o=>{if(loc.has(o.t))return loc.get(o.t);const w=wq.get(o.t);const cp=cnp.get(o.t);if(cp){o.cn=cp.cn;o.wcn=1}return Object.assign(o,{s:1},w?Object.assign({wq:w.wq,wt:true,qty:w.wq,ds:w.ds||0,total:tot(o.pk,w.wq,o.price,o.km,w.ds)},PK[o.pk].pt?{cl:w.cl,tr:w.tr}:{}):{})}).concat(pend).sort((a,b)=>b.t-a.t);
-  persist();setSt();
+  persist();setSt();rqUi();rqNotify();
   if(!$('p2').hidden)render();
  }catch(e){
   if(e&&(e.error==='auth'||e.error==='locked'))lock('Sesi login tidak valid. Silakan masuk lagi.');
@@ -996,6 +1034,7 @@ $('ews').onclick=()=>{
  if(!(q>0)){toast('Isi berat dengan angka lebih dari 0');(pt?$('ewcl'):$('ewq')).focus();return}
  const nds=ewDs(o,q);
  if(wOk(o)&&q===o.qty&&nds===(o.ds||0)&&tot(o.pk,q,o.price,o.km,nds)===o.total&&(!pt||(R1($('ewcl').value)===(o.cl||0)&&R1($('ewtr').value)===(o.tr||0)))){$('eww').hidden=true;toast('Tidak ada perubahan');return}
+ if(!isOwner()&&wOk(o)){rqOpen(o,q,nds,pt);return}
  const od=o.total;
  if(pt){o.cl=R1($('ewcl').value);o.tr=R1($('ewtr').value)}
  const wasW=!!o.wt;o.wt=true;o.ds=nds;o.qty=q;o.total=tot(o.pk,q,o.price,o.km,nds);o.wq=q;
@@ -1172,6 +1211,61 @@ function estTick(){
  });
 }
 
+
+// ===== Izin owner untuk ubah timbangan (kasir minta, owner menyetujui) =====
+let reqs=[];
+const reqOf=o=>reqs.find(q=>q.t===o.t&&q.st==='Menunggu');
+function rqUi(){
+ const n=reqs.filter(q=>q.st==='Menunggu').length;
+ document.body.classList.toggle('hasreq',isOwner()&&n>0);
+ $('rqb').textContent='\u{1F514} '+n+' permintaan ubah timbangan';
+}
+let rqCur=null;
+function rqOpen(o,q,nds,pt){
+ if(reqOf(o)){toast('Sudah ada permintaan menunggu izin owner untuk nota ini');return}
+ const nt=tot(o.pk,q,o.price,o.km,nds);
+ rqCur={o,q,nds,pt,cl:pt?R1($('ewcl').value):undefined,tr:pt?R1($('ewtr').value):undefined};
+ $('rqd').innerHTML='<b>'+esc(o.name)+'</b> ('+esc(o.no)+')<br>Berat: '+fmtQ(o.qty)+' '+PK[o.pk].u+' → <b>'+fmtQ(q)+' '+PK[o.pk].u+'</b><br>Total: '+rp(o.total)+' → <b>'+rp(nt)+'</b>'+(nds>0||o.ds>0?'<br>Diskon: '+rp(o.ds||0)+' → <b>'+rp(nds)+'</b>':'');
+ $('rqn').value='';$('rq').classList.add('on');setTimeout(()=>$('rqn').focus(),50);
+}
+$('rqc').onclick=()=>{$('rq').classList.remove('on');rqCur=null};
+$('rq').onclick=e=>{if(e.target===$('rq')){$('rq').classList.remove('on');rqCur=null}};
+$('rqs').onclick=async()=>{
+ if(!rqCur)return;const c=rqCur;$('rqs').disabled=true;
+ try{
+  const r=await api('reqweigh',{t:c.o.t,qty:c.q,cl:c.cl,tr:c.tr,ds:c.nds,note:$('rqn').value.trim()},20000);
+  if(r.ok){$('rq').classList.remove('on');$('eww').hidden=true;rqCur=null;toast('Permintaan dikirim. Menunggu izin owner.');sync()}
+  else if(r.error==='pending')toast('Sudah ada permintaan menunggu untuk nota ini');
+  else if(r.error==='forbidden')toast('Owner tidak perlu minta izin');
+  else toast(oeErr(r));
+ }catch(e){toast('Butuh koneksi untuk minta izin. Coba lagi.')}
+ finally{$('rqs').disabled=false}
+};
+function rvDraw(){
+ const L=reqs.filter(q=>q.st==='Menunggu');
+ $('rvl').innerHTML=L.length?L.map(q=>'<div class="rvi" data-i="'+esc(q.id)+'"><b>'+esc(q.by)+'</b> ingin mengubah timbangan <b>'+esc(q.name)+'</b> ('+esc(q.no)+')<br>Berat: '+fmtQ(q.old.qty)+' → <b>'+fmtQ(q.nw.qty)+'</b><br>Total: '+rp(q.old.total)+' → <b>'+rp(q.nw.total)+'</b>'+(q.old.ds!==q.nw.ds?'<br>Diskon: '+rp(q.old.ds)+' → '+rp(q.nw.ds):'')+(q.note?'<div class="nt">Catatan: '+esc(q.note)+'</div>':'')+'<div class="rqa"><button type="button" class="no" data-y="0">Tolak</button><button type="button" class="ok" data-y="1">Setujui</button></div></div>').join(''):'<div class="hint">Tidak ada permintaan.</div>';
+ $('rvl').querySelectorAll('.rvi').forEach(box=>box.querySelectorAll('[data-y]').forEach(b=>b.onclick=async()=>{
+  box.querySelectorAll('button').forEach(x=>x.disabled=true);
+  try{
+   const r=await api('reqdecide',{id:box.dataset.i,ok:b.dataset.y==='1'},20000);
+   if(!r.ok)throw r;
+   reqs=reqs.filter(q=>q.id!==box.dataset.i);
+   if(r.order){const o=orders.find(x=>x.t===r.order.t);if(o){Object.assign(o,r.order,{s:1});delete o.wq;persist();render()}}
+   rqUi();rvDraw();toast(b.dataset.y==='1'?'Disetujui, timbangan diubah':'Permintaan ditolak');
+   if(!reqs.some(q=>q.st==='Menunggu'))$('rv').classList.remove('on');
+  }catch(e){box.querySelectorAll('button').forEach(x=>x.disabled=false);toast(e&&e.error==='notfound'?'Permintaan sudah diproses':oeErr(e))}
+ }));
+}
+$('rqb').onclick=()=>{rvDraw();$('rv').classList.add('on')};
+$('rvx').onclick=()=>$('rv').classList.remove('on');
+$('rv').onclick=e=>{if(e.target===$('rv'))$('rv').classList.remove('on')};
+function rqNotify(){
+ if(isOwner())return;
+ let seen;try{seen=new Set(JSON.parse(localStorage.getItem('dcl-rseen')||'[]'))}catch(e){seen=new Set()}
+ reqs.filter(q=>q.st!=='Menunggu'&&!seen.has(q.id)).forEach(q=>{seen.add(q.id);toast('Permintaan timbang '+q.name+': '+(q.st==='Disetujui'?'DISETUJUI owner':'DITOLAK owner'))});
+ try{localStorage.setItem('dcl-rseen',JSON.stringify([...seen].slice(-100)))}catch(e){}
+}
+
 // ===== Peringatan deadline melayang: pesanan terlambat atau kurang dari 1 jam lagi =====
 let dlOpen=false;
 function dlTick(){
@@ -1300,7 +1394,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261206-022014';
+const BUILD='20261206-022949';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
