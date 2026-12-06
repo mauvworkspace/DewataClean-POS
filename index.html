@@ -290,6 +290,7 @@ body.locked #dla{display:none}
 body.owner.hasreq #rqb{display:block}
 body.locked #rqb{display:none}
 #lgl .lgi{border-bottom:1px solid var(--line);padding:9px 2px;font-size:14px}
+#lgl .lgu{margin-top:6px;padding:7px 12px;border-radius:10px;border:1.5px solid var(--pri);background:#fff;color:var(--pri);font:600 13px inherit;cursor:pointer}
 #lgl .lgi.nw{background:#fff4d6;border-radius:8px;padding:9px 8px}
 #dsb{position:fixed;right:14px;bottom:130px;z-index:9;display:none;border:0;border-radius:99px;padding:11px 16px;background:#d97706;color:#fff;font:800 14px inherit;cursor:pointer;box-shadow:0 6px 18px #3b2f6366;animation:dsp 1.1s ease-in-out infinite}
 body.owner.hasds #dsb{display:block}
@@ -754,7 +755,16 @@ async function lgLoad(){
  try{
   const r=await api('log',{},20000);if(!r.ok)throw r;
   const c={Lunas:'#1B7F4B','Nota dibuat':'#5b21b6',Timbang:'#b45309','Ubah timbangan':'#c0392b','Selesai diantar':'#1B7F4B'};
-  $('lgl').innerHTML=r.log.length?r.log.map(x=>'<div class="lgi'+(x.notif==='Baru'?' nw':'')+'"><div><b style="color:'+(c[x.act]||'var(--ink)')+'">'+esc(x.act)+'</b> \u00b7 '+esc(x.no)+' '+esc(x.name)+'</div><div class="hint">'+esc(x.by)+' \u00b7 '+esc(x.w)+(x.detail?' \u00b7 '+esc(x.detail):'')+'</div></div>').join(''):'<div class="hint">Belum ada catatan.</div>';
+  const tm=new Map();(r.trash||[]).forEach(x=>{if(!tm.has(x.no))tm.set(x.no,x)});
+  c['Hapus nota (owner)']='#c0392b';c['Pulihkan nota (owner)']='#1B7F4B';
+  $('lgl').innerHTML=r.log.length?r.log.map(x=>{const tx=x.act==='Hapus nota (owner)'&&tm.get(x.no);if(tx)tm.delete(x.no);
+   return '<div class="lgi'+(x.notif==='Baru'?' nw':'')+'"><div><b style="color:'+(c[x.act]||'var(--ink)')+'">'+esc(x.act)+'</b> \u00b7 '+esc(x.no)+' '+esc(x.name)+'</div><div class="hint">'+esc(x.by)+' \u00b7 '+esc(x.w)+(x.detail?' \u00b7 '+esc(x.detail):'')+'</div>'+(tx?'<button type="button" class="lgu" data-rs="'+tx.t+'">\u21A9 Undo hapus pesanan</button>':'')+'</div>'}).join(''):'<div class="hint">Belum ada catatan.</div>';
+  $('lgl').querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{
+   if(!confirm('Pulihkan pesanan ini ke daftar dan Google Sheet?'))return;
+   b.disabled=true;b.textContent='Memulihkan...';
+   try{const q=await api('restore',{t:+b.dataset.rs},20000);if(!q.ok)throw q;toast('Pesanan '+q.order.no+' dipulihkan');lgLoad();sync()}
+   catch(e){b.disabled=false;b.textContent='\u21A9 Undo hapus pesanan';toast('Gagal memulihkan: '+(e&&(e.error||e.message)||'?'))}
+  });
  }catch(e){$('lgl').innerHTML='<div class="hint">Gagal memuat log ('+esc(e&&(e.error||e.message)||'?')+'). Pastikan Code.gs terbaru sudah dideploy.</div>'}
 }
 
@@ -1503,7 +1513,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261206-155320';
+const BUILD='20261206-155728';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
