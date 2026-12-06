@@ -40,6 +40,8 @@ header h1{margin:0;font:700 24px Outfit,system-ui,sans-serif}
 header p{margin:2px 0 0;opacity:.85;font-size:14px}
 nav{display:flex;gap:8px;padding:12px 16px 0;max-width:760px;margin:0 auto}
 nav button{flex:1;padding:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;font:600 15px inherit;cursor:pointer}
+nav button#t3{border-color:#0f766e;color:#0f766e}
+nav button#t3[aria-selected="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
 nav button[aria-selected="true"]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
 section[hidden]{display:none}
@@ -264,8 +266,8 @@ body.locked #dla{display:none}
 @media(prefers-reduced-motion:reduce){#dlb,.nv button{animation:none}}
 
 /* ===== Izin owner untuk ubah timbangan ===== */
-#rq,#rv{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:14px;z-index:46}
-#rq.on,#rv.on{display:flex}
+#rq,#rv,#dsv{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:14px;z-index:46}
+#rq.on,#rv.on,#dsv.on{display:flex}
 #rq .bx,#rv .bx{background:var(--card);border-radius:20px;padding:18px;max-width:460px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 12px 40px #3b2f6366}
 #rq h3,#rv h3{margin:0 0 8px;font-size:17px}
 #rq .df{background:var(--pale);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
@@ -278,6 +280,12 @@ body.locked #dla{display:none}
 #rqb{position:fixed;right:14px;bottom:82px;z-index:9;display:none;border:0;border-radius:99px;padding:11px 16px;background:#7c3aed;color:#fff;font:800 14px inherit;cursor:pointer;box-shadow:0 6px 18px #3b2f6366;animation:rqp 1.1s ease-in-out infinite}
 body.owner.hasreq #rqb{display:block}
 body.locked #rqb{display:none}
+#lgl .lgi{border-bottom:1px solid var(--line);padding:9px 2px;font-size:14px}
+#lgl .lgi.nw{background:#fff4d6;border-radius:8px;padding:9px 8px}
+#dsb{position:fixed;right:14px;bottom:130px;z-index:9;display:none;border:0;border-radius:99px;padding:11px 16px;background:#d97706;color:#fff;font:800 14px inherit;cursor:pointer;box-shadow:0 6px 18px #3b2f6366;animation:dsp 1.1s ease-in-out infinite}
+body.owner.hasds #dsb{display:block}
+body.locked #dsb{display:none}
+@keyframes dsp{0%,100%{box-shadow:0 0 0 0 rgba(217,119,6,.75)}50%{box-shadow:0 0 0 10px rgba(217,119,6,0)}}
 @keyframes rqp{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.75)}50%{box-shadow:0 0 0 10px rgba(124,58,237,0)}}
 .rvi{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-size:14px}
 .rvi b{color:var(--ink)}
@@ -313,6 +321,7 @@ body.locked #rqb{display:none}
 <nav role="tablist">
   <button role="tab" id="t1" aria-selected="true">Kasir</button>
   <button role="tab" id="t2" aria-selected="false">Pemasukan</button>
+  <button role="tab" id="t3" aria-selected="false" hidden>Log</button>
 </nav>
 <main>
 <section id="p1">
@@ -403,6 +412,11 @@ body.locked #rqb{display:none}
   </div>
 </section>
 
+<section id="p3" hidden>
+  <div class="card"><h2 style="margin:0 0 4px">Log aktivitas</h2>
+  <div class="hint">Semua aksi di aplikasi, terbaru di atas. Hanya terlihat oleh owner. Data lengkap ada di tab "Log Aktivitas" di Google Sheet.</div>
+  <div id="lgl"></div></div>
+</section>
 <section id="p2" hidden>
   <div class="sdw"><label for="sd">Pilih tanggal</label><input type="date" id="sd" aria-label="Pilih tanggal pemasukan"><button type="button" id="sdr" hidden>Kembali ke hari ini</button></div>
   <div class="card" id="pmw">
@@ -452,6 +466,7 @@ body.locked #rqb{display:none}
 <div id="aio"></div>
 </div></div>
 
+<button type="button" id="dsb" aria-label="Diskon dari admin"></button>
 <button type="button" id="rqb" aria-label="Permintaan ubah timbangan"></button>
 <div id="rq" role="dialog" aria-modal="true" aria-labelledby="rqt"><div class="bx">
 <h3 id="rqt">Perlu izin owner</h3>
@@ -461,6 +476,9 @@ body.locked #rqb{display:none}
 <textarea id="rqn" maxlength="300" placeholder="Contoh: salah baca timbangan"></textarea>
 <div class="rqa"><button type="button" id="rqc">Batal</button><button type="button" class="pri" id="rqs">Minta izin owner</button></div>
 </div></div>
+<div id="dsv" role="dialog" aria-modal="true" aria-labelledby="dst"><div class="bx" style="background:var(--card);border-radius:20px;padding:18px;max-width:460px;width:100%;max-height:90vh;overflow:auto">
+<h3 id="dst" style="margin:0 0 8px">Diskon dari admin</h3><div id="dsl"></div>
+<div class="rqa"><button type="button" id="dsk" class="pri">Sudah dilihat</button></div></div></div>
 <div id="rv" role="dialog" aria-modal="true" aria-labelledby="rvt"><div class="bx">
 <h3 id="rvt">Permintaan ubah timbangan</h3>
 <div id="rvl"></div>
@@ -611,7 +629,7 @@ function lock(msg){
  document.body.classList.add('locked');$('rcw').hidden=true;last=null;$('lp').value='';hidePw();$('lerr').textContent=msg||'';$('lu').focus();
 }
 const isOwner=()=>!!(cred&&cred.role==='owner');
-const roleUi=()=>{document.body.classList.toggle('owner',isOwner());const e=$('rl');e.textContent=isOwner()?' \u00b7 OWNER':'';e.style.color=isOwner()?'#b3261e':''};
+const roleUi=()=>{document.body.classList.toggle('owner',isOwner());if($('t3'))$('t3').hidden=!isOwner();const e=$('rl');e.textContent=isOwner()?' \u00b7 OWNER':'';e.style.color=isOwner()?'#b3261e':''};
 function unlock(){roleUi();document.body.classList.remove('locked');$('lp').value='';hidePw();$('lerr').textContent='';tab(1)}
 async function sync(){
  if(!cred)return;
@@ -643,14 +661,14 @@ async function sync(){
   }
   const r=await api('list');
   if(!r.ok)throw r;
-  reqs=r.reqs||[];
+  reqs=r.reqs||[];alerts=r.alerts||[];
   const ids=new Set(r.orders.map(o=>o.t));
   const pend=orders.filter(x=>x.s!==1&&!ids.has(x.t));
   const loc=new Map(orders.filter(x=>x.s!==1).map(x=>[x.t,x]));
   const wq=new Map(orders.filter(x=>x.wq).map(x=>[x.t,x]));
   const cnp=new Map(orders.filter(x=>x.wcn).map(x=>[x.t,x]));
   orders=r.orders.filter(o=>PK[o.pk]).map(o=>{if(loc.has(o.t))return loc.get(o.t);const w=wq.get(o.t);const cp=cnp.get(o.t);if(cp){o.cn=cp.cn;o.wcn=1}return Object.assign(o,{s:1},w?Object.assign({wq:w.wq,wt:true,qty:w.wq,ds:w.ds||0,total:tot(o.pk,w.wq,o.price,o.km,w.ds)},PK[o.pk].pt?{cl:w.cl,tr:w.tr}:{}):{})}).concat(pend).sort((a,b)=>b.t-a.t);
-  persist();setSt();rqUi();rqNotify();
+  persist();setSt();rqUi();dsUi();rqNotify();
   if(!$('p2').hidden)render();
  }catch(e){
   if(e&&(e.error==='auth'||e.error==='locked'))lock('Sesi login tidak valid. Silakan masuk lagi.');
@@ -696,11 +714,20 @@ setInterval(()=>{if(!document.hidden&&(view==='dl'||view==='late')&&!$('p2').hid
 if(cred){document.body.classList.remove('locked');roleUi();setSt(true);sync()}
 
 function tab(n){
- $('p1').hidden=n!==1;$('p2').hidden=n!==2;
- $('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2);
+ $('p1').hidden=n!==1;$('p2').hidden=n!==2;$('p3').hidden=n!==3;
+ $('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2);$('t3').setAttribute('aria-selected',n===3);
  if(n===2){render();sync()}
+ if(n===3)lgLoad();
 }
-$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);
+async function lgLoad(){
+ $('lgl').innerHTML='<div class="hint">Memuat...</div>';
+ try{
+  const r=await api('log',{},20000);if(!r.ok)throw r;
+  const c={Lunas:'#1B7F4B','Nota dibuat':'#5b21b6',Timbang:'#b45309','Ubah timbangan':'#c0392b','Selesai diantar':'#1B7F4B'};
+  $('lgl').innerHTML=r.log.length?r.log.map(x=>'<div class="lgi'+(x.notif==='Baru'?' nw':'')+'"><div><b style="color:'+(c[x.act]||'var(--ink)')+'">'+esc(x.act)+'</b> \u00b7 '+esc(x.no)+' '+esc(x.name)+'</div><div class="hint">'+esc(x.by)+' \u00b7 '+esc(x.w)+(x.detail?' \u00b7 '+esc(x.detail):'')+'</div></div>').join(''):'<div class="hint">Belum ada catatan.</div>';
+ }catch(e){$('lgl').innerHTML='<div class="hint">Gagal memuat log ('+esc(e&&(e.error||e.message)||'?')+'). Pastikan Code.gs terbaru sudah dideploy.</div>'}
+}
 
 
 // ===== Asisten AI: isi form Kasir dari chat (owner) =====
@@ -1213,8 +1240,17 @@ function estTick(){
 
 
 // ===== Izin owner untuk ubah timbangan (kasir minta, owner menyetujui) =====
-let reqs=[];
+let reqs=[],alerts=[];
 const reqOf=o=>reqs.find(q=>q.t===o.t&&q.st==='Menunggu');
+function dsUi(){
+ const n=alerts.length;
+ document.body.classList.toggle('hasds',isOwner()&&n>0);
+ $('dsb').textContent='\u{1F3F7}\uFE0F '+n+' diskon dari admin';
+ $('t3').hidden=!isOwner();
+}
+$('dsb').onclick=()=>{$('dsl').innerHTML=alerts.map(a=>'<div class="rvi"><b>'+esc(a.by)+'</b> memberi diskon pada <b>'+esc(a.name)+'</b> ('+esc(a.no)+')<div class="hint">'+esc(a.w)+' \u00b7 '+esc(a.detail)+'</div></div>').join('');$('dsv').classList.add('on')};
+$('dsk').onclick=async()=>{try{await api('ackalerts',{},15000);alerts=[];dsUi();$('dsv').classList.remove('on')}catch(e){toast('Gagal, coba lagi')}};
+$('dsv').onclick=e=>{if(e.target===$('dsv'))$('dsv').classList.remove('on')};
 function rqUi(){
  const n=reqs.filter(q=>q.st==='Menunggu').length;
  document.body.classList.toggle('hasreq',isOwner()&&n>0);
@@ -1394,7 +1430,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261206-022949';
+const BUILD='20261206-055649';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
