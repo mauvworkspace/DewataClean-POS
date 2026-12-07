@@ -191,6 +191,14 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 #ewn{color:var(--warn);font-weight:600;font-size:14px;margin-top:8px;white-space:pre-line}
 
 /* ===== Kartu pesanan (tampilan rapi) ===== */
+.xpc{border:1.5px dashed var(--pri);border-radius:14px;padding:10px 12px;margin:8px 0;background:#faf8fe}
+.xpc .xh{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.xpc .xh button{border:0;background:#f3e3e3;color:#a33;border-radius:99px;width:28px;height:28px;font:700 16px/1 inherit;cursor:pointer}
+.xpc .g2{align-items:end}.xpc .xn{font-size:13px;color:var(--mute);margin-top:4px}
+.xpadd{width:100%;margin:6px 0 2px;padding:11px;border:1.5px dashed var(--pri);background:transparent;color:var(--pri);border-radius:12px;font:700 15px inherit;cursor:pointer}
+.rcm{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.rcm button{flex:1;min-width:120px;padding:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px inherit;cursor:pointer}
+.rcm button[aria-pressed=true]{border-color:var(--pri);background:var(--pale)}
 .psel{background:var(--pale);border:1.5px solid var(--pri);border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;flex-direction:column;gap:2px}
 .psel small{color:var(--mute);font-weight:600;font-size:13px}
 .psel b{font-size:22px;color:var(--ink);line-height:1.2}
@@ -383,6 +391,8 @@ body.locked #dsb{display:none}
       <div><label for="qty" id="ql">Berat (kg)</label><input id="qty" type="number" min="0" step="0.1" value="1" inputmode="decimal"></div>
       <div><label for="pr">Harga satuan (Rp)</label><input id="pr" type="number" readonly tabindex="-1" aria-readonly="true" title="Harga mengikuti paket"></div>
     </div>
+    <!-- PAKET TAMBAHAN: pelanggan yang memesan >1 paket. Tiap paket jadi nota sendiri (timbang, bayar, selesai terpisah), data pelanggan sama. -->
+    <div id="xpw"><div id="xpl"></div><button type="button" class="xpadd" id="xpadd">\uff0b Tambah paket</button></div>
     <label for="nt">Catatan (opsional)</label>
     <input id="nt" maxlength="40" placeholder="Contoh: pisahkan baju putih">
     <label for="src" id="srl">Asal pelanggan (wajib)</label>
@@ -405,13 +415,14 @@ body.locked #dsb{display:none}
     <div id="rdw" hidden>
       <div class="g2" style="margin-top:8px"><select id="rdh" aria-label="Jam estimasi selesai"></select><select id="rdm" aria-label="Menit estimasi selesai"></select></div>
     </div>
-    <label class="ck" id="wbl" hidden><input type="checkbox" id="wb"> Jam di atas sudah waktu Bali (WITA), jangan dikonversi</label>
+    <label class="ck" id="wbl" hidden><input type="checkbox" id="wb" checked> Jam di atas sudah waktu Bali (WITA), jangan dikonversi</label>
     <div class="hint" id="tzn"></div>
     <div class="total" id="totw"><span>Total</span><strong id="tot">Rp 0</strong></div>
     <button class="btn" id="save">Simpan dan buat nota</button>
   </div>
   <div class="card" id="rcw" hidden>
     <div class="rcnw" id="rcnw" hidden>BELUM DITIMBANG. Timbang dulu (tombol Edit Timbangan), baru bisa Lunas dan Selesai.</div>
+    <div class="rcm" id="rcm" hidden></div>
     <canvas id="rc"></canvas>
     <div class="row">
       <button class="btn" id="wa">Kirim WhatsApp + Foto Nota</button>
@@ -431,9 +442,14 @@ body.locked #dsb{display:none}
       <label for="ewq" id="ewl">Berat hasil timbang (kg)</label>
       <input id="ewq" type="number" min="0" step="0.1" inputmode="decimal">
       </div>
-      <div id="ewpt" hidden class="g2">
-        <div><label for="ewcl">Kantong CLEAN (kg)</label><input id="ewcl" type="number" min="0" step="0.1" inputmode="decimal"></div>
-        <div><label for="ewtr">Kantong TREATMENT (kg)</label><input id="ewtr" type="number" min="0" step="0.1" inputmode="decimal"></div>
+      <!-- Partner (The Peak Villas): TOTAL BERAT wajib (dibulatkan ke kg utuh, jadi dasar harga). Rincian kantong CLEAN/TREATMENT hanya opsional/catatan. -->
+      <div id="ewpt" hidden>
+        <label for="ewtt">Total berat (kg) <span style="color:#c0392b">wajib</span></label>
+        <input id="ewtt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="mis. 37,92 menjadi 38 kg">
+        <div class="g2" style="margin-top:8px">
+          <div><label for="ewcl">Kantong CLEAN (kg, opsional)</label><input id="ewcl" type="number" min="0" step="0.1" inputmode="decimal"></div>
+          <div><label for="ewtr">Kantong TREATMENT (kg, opsional)</label><input id="ewtr" type="number" min="0" step="0.1" inputmode="decimal"></div>
+        </div>
       </div>
       <label for="ewd">Diskon (opsional)</label>
       <div class="dsr"><input id="ewd" type="number" min="0" step="any" inputmode="decimal" placeholder="0"><select id="ewdu" aria-label="Satuan diskon"><option value="rp">Rp</option><option value="pct">%</option></select></div>
@@ -566,6 +582,10 @@ body.locked #dsb{display:none}
  *                 Pemasukan (renderPm, pembayaran campuran pparts), Log (khusus owner),
  *                 Asisten AI (owner), peringatan deadline (dlTick, judul/ikon tab berkedip),
  *                 ekspor Excel (khusus owner), auto-reload versi (const BUILD).
+ * MULTI-PAKET   : array `xp` (paket tambahan) + tombol 'Tambah paket' (xpDraw). Saat simpan, tiap paket jadi 1 order/nota
+ *                 sendiri (no. nota berurutan, t = now+i). Biaya antar hanya di paket pertama yang butuh antar. AI (aiparse)
+ *                 mengembalikan `items`; aiApply mengisi paket utama + xp. Partner tidak bisa digabung.
+ * PARTNER VP    : qty = TOTAL BERAT dibulatkan ke kg (vpQty di Code.gs, Math.round di klien); CLEAN/TREATMENT hanya rincian.
  * CATATAN UNTUK PENGEMBANG: setiap fungsi/perubahan baru wajib diberi komentar jelas
  *                 (apa, kenapa, kapan dipakai) supaya mudah digabung. Komentar berbahasa Indonesia.
  * ====================================================================================== */
@@ -858,7 +878,15 @@ $('aigo').onclick=async()=>{
 };
 function aiApply(d){
  tab(1);
- if(d.pk){const b=$('pk').querySelector('[data-k="'+d.pk+'"]');if(b)b.click()}
+ // Multi-paket: item pertama = paket utama, sisanya jadi paket tambahan (xp). Jumlah hanya untuk paket satuan.
+ const its=(d.items&&d.items.length?d.items:(d.pk?[{pk:d.pk,qty:null}]:[])).filter(x=>PK[x.pk]&&!PK[x.pk].pt);
+ xp=[];
+ if(its.length){
+  const b=$('pk').querySelector('[data-k="'+its[0].pk+'"]');if(b)b.click();
+  if(its[0].qty&&PK[its[0].pk].u!=='kg')$('qty').value=its[0].qty;
+  its.slice(1).forEach(x=>xp.push({pk:x.pk,qty:PK[x.pk].u==='kg'?PK[x.pk].m:Math.max(PK[x.pk].m,x.qty||PK[x.pk].m)}));
+  xpDraw();
+ }
  if(d.name)$('nm').value=d.name;
  if(d.phone)$('ph').value=d.phone;
  if(d.loc)$('lc').value=d.loc;
@@ -876,7 +904,7 @@ const aiMissing=()=>{
  if(!$('lc').value.trim())m.push('lc');
  if(!$('src').value)m.push('src');
  if(!getT('puh','pum'))m.push('pu');
- if(PK[cur].dl&&!$('dk').value)m.push('dk');
+ if(anyDl()&&!$('dk').value)m.push('dk'); // juga bila hanya paket tambahan yang butuh antar
  return m;
 };
 let aiPkSet=false;
@@ -901,7 +929,7 @@ function aiAsk(m){
 }
 function aiFinish(){aiShow(false);$('ait').value='';aiImg=null;$('aip').style.display='none';$('aio').innerHTML='';$('save').click()}
 function aiRender(){
- const d=aiRes;aiPkSet=!!d.pk;aiApply(d);
+ const d=aiRes;aiPkSet=!!(d.pk||(d.items&&d.items.length));aiApply(d);
  const m=aiMissing();
  if(!m.length)aiFinish();else aiAsk(m);
 }
@@ -910,7 +938,7 @@ function drawPk(){
  const en=Object.entries(PK);
  const hd=t=>'<div class="ph">'+t+'</div>';
  $('pk').innerHTML=en.filter(e=>!e[1].pt&&!e[1].st).map(bt).join('')+hd('Satuan')+en.filter(e=>e[1].st).map(bt).join('')+hd('Partner')+en.filter(e=>e[1].pt).map(bt).join('');
- $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah ('+PK[cur].u+')';$('qty').step=PK[cur].u==='kg'?'0.1':'1';drawPk();calc();rdUi()});
+ $('pk').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;$('pr').value=PK[cur].p;$('qty').value=PK[cur].m;$('ql').textContent=PK[cur].u==='kg'?'Berat (kg)':'Jumlah ('+PK[cur].u+')';$('qty').step=PK[cur].u==='kg'?'0.1':'1';drawPk();xpDraw();calc();rdUi()});
 }
 // Pilihan jarak antar: 1 = di bawah 1 km (gratis), 2 = sampai 2 km (Rp10.000), 3 = sampai 3 km (Rp20.000), dst
 (function(){
@@ -918,10 +946,30 @@ function drawPk(){
  for(let k=2;k<=25;k++)h+='<option value="'+k+'">Sampai '+k+' km: +'+rp((k-FREE_KM)*PER_KM)+'</option>';
  $('dk').innerHTML=h;
 })();
-const kmVal=()=>PK[cur].dl?(+$('dk').value||0):0;
+// ===== Paket tambahan (xp): daftar {pk,qty}. Tiap item jadi 1 order/nota tersendiri saat disimpan. =====
+let xp=[];
+const XP_MAX=4; // maksimal paket tambahan per transaksi
+const anyDl=()=>!!PK[cur].dl||(!PK[cur].pt&&xp.some(x=>PK[x.pk].dl)); // ada paket yang butuh jarak antar (jemput/antar)
+const kmVal=()=>anyDl()?(+$('dk').value||0):0;
+function xpDraw(){
+ const pt=!!PK[cur].pt;
+ $('xpw').hidden=pt; // paket partner tidak bisa digabung
+ if(pt)return;
+ const opts=Object.entries(PK).filter(e=>!e[1].pt).map(e=>'<option value="'+e[0]+'">'+e[1].n+'</option>').join('');
+ $('xpl').innerHTML=xp.map((x,i)=>{const P=PK[x.pk],kg=P.u==='kg';
+  return '<div class="xpc"><div class="xh"><span>Paket '+(i+2)+'</span><button type="button" data-x="'+i+'" aria-label="Hapus paket '+(i+2)+'">\u00d7</button></div>'+
+  '<div class="g2"><div><label>Paket</label><select data-xs="'+i+'">'+opts.replace('value="'+x.pk+'"','value="'+x.pk+'" selected')+'</select></div>'+
+  (kg?'':'<div><label>Jumlah ('+P.u+')</label><input type="number" min="'+P.m+'" step="1" inputmode="numeric" value="'+x.qty+'" data-xq="'+i+'"></div>')+'</div>'+
+  '<div class="xn">'+rp(P.p)+' / '+P.u+(kg?'. Berat diisi saat ditimbang.':'')+'</div></div>'}).join('');
+ $('xpadd').hidden=xp.length>=XP_MAX;
+ $('xpl').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{xp.splice(+b.dataset.x,1);xpDraw();calc()});
+ $('xpl').querySelectorAll('[data-xs]').forEach(e=>e.onchange=()=>{const x=xp[+e.dataset.xs];x.pk=e.value;x.qty=PK[x.pk].m;xpDraw();calc()});
+ $('xpl').querySelectorAll('[data-xq]').forEach(e=>e.oninput=()=>{xp[+e.dataset.xq].qty=+e.value||0});
+}
+$('xpadd').onclick=()=>{if(xp.length>=XP_MAX)return;const k=Object.keys(PK).find(k=>!PK[k].pt&&k!==cur)||'e2';xp.push({pk:k,qty:PK[k].m});xpDraw();calc()};
 function dkUi(){
- const P=PK[cur];$('dkw').hidden=!P.dl;
- if(!P.dl)$('dk').value='';
+ $('dkw').hidden=!anyDl();
+ if(!anyDl())$('dk').value='';
 }
 const R1=n=>Math.round((+n||0)*100)/100;
 function ptUi(){
@@ -939,7 +987,7 @@ function ptUi(){
   $('qty').value=''; // berat baru diisi saat ditimbang
  }
 }
-function calc(){dkUi();ptUi();$('pseln').textContent=PK[cur].pt?PK[cur].n+' - '+$('pp').value:PK[cur].n;$('psh').hidden=!!PK[cur].pt;$('totw').hidden=!PK[cur].pt;const q=+$('qty').value||0,p=+$('pr').value||0;$('tot').textContent=rp(q>0?tot(cur,q,p,kmVal()):0)}
+function calc(){dkUi();ptUi();$('xpw').hidden=!!PK[cur].pt;$('pseln').textContent=PK[cur].pt?PK[cur].n+' - '+$('pp').value:PK[cur].n;$('psh').hidden=!!PK[cur].pt;$('totw').hidden=!PK[cur].pt;const q=+$('qty').value||0,p=+$('pr').value||0;$('tot').textContent=rp(q>0?tot(cur,q,p,kmVal()):0)}
 $('qty').oninput=calc;$('pr').oninput=calc;['pp','bg'].forEach(i=>{$(i).oninput=calc;$(i).onchange=calc});
 $('pp').onchange=()=>{calc();rdUi()};
 $('pp').innerHTML=Object.keys(PROPS).map(k=>'<option>'+k+'</option>').join('');
@@ -1010,29 +1058,51 @@ $('save').onclick=async()=>{
  if($('mp').value.trim()&&!/^https?:\/\//i.test($('mp').value.trim())){toast('Link Google Maps harus diawali https://');$('mp').focus();return}
  if(pt&&!(bags>=1)){toast('Isi jumlah kantong dulu');$('bg').focus();return}
  if(!pt&&!(qty>=PK[cur].m)){toast('Minimal order '+PK[cur].m+' '+PK[cur].u);return}
- if(PK[cur].dl&&!$('dk').value){toast('Pilih jarak antar dulu');$('dk').focus();return}
+ // Validasi paket tambahan: satuan (sepatu, bed cover) harus memenuhi minimum jumlah
+ for(let i=0;i<xp.length&&!pt;i++){const X=PK[xp[i].pk];if(X.u!=='kg'&&!(xp[i].qty>=X.m)){toast('Paket '+(i+2)+': minimal '+X.m+' '+X.u);return}}
+ if(anyDl()&&!$('dk').value){toast('Pilih jarak antar dulu');$('dk').focus();return}
  const pu=pt?'':getT('puh','pum'),rd=pt?'':PK[cur].rg?getT('rdh','rdm'):(pu?addMin(pu,PK[cur].h*60):'');
  if(!pt&&!pu){toast('Isi jam pickup dulu');$('puh').focus();return}
  const now=Date.now(),d=new Date(now+288e5),z=n=>String(n).padStart(2,'0'),ds=String(d.getUTCFullYear()).slice(2)+z(d.getUTCMonth()+1)+z(d.getUTCDate());
- const n=orders.reduce((m,o)=>o.no.startsWith('DCL-'+ds+'-')?Math.max(m,+o.no.slice(-3)||0):m,0)+1;
- const o={no:'DCL-'+ds+'-'+String(n).padStart(3,'0'),t:now,name,phone:$('ph').value.trim(),pk:cur,qty,price,km:kmVal()||0,total:tot(cur,qty,price,kmVal()),pay:'',paid:false,note:$('nt').value.trim(),loc:$('lc').value.trim()||(pt?pp:''),map:$('mp').value.trim()||(pt?PMAP:''),pu,rd,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
- if(pt)Object.assign(o,{prop:pp,room,cl,tr,bags,src:'Partner'});else o.src=$('src').value;
+ let n=orders.reduce((m,o)=>o.no.startsWith('DCL-'+ds+'-')?Math.max(m,+o.no.slice(-3)||0):m,0);
+ // Daftar paket yang dibuat: paket utama + paket tambahan. Tiap paket = 1 order/nota sendiri (timbang, bayar, selesai terpisah).
+ // Biaya antar hanya dibebankan SEKALI, ke paket pertama yang memakai antar-jemput, supaya tidak ditagih ganda.
+ const its=[{pk:cur,qty}].concat(pt?[]:xp.map(x=>({pk:x.pk,qty:PK[x.pk].u==='kg'?PK[x.pk].m:+x.qty})));
+ let kmDone=false;
+ const mainRg=pt?'':rd;
+ const made=its.map((it,i)=>{
+  const K=PK[it.pk],km=(!kmDone&&K.dl)?(+$('dk').value||0):0;if(K.dl&&!kmDone)kmDone=true;
+  // Estimasi selesai: paket utama sudah dihitung di atas. Paket lain: paket berentang (sepatu) memakai pilihan jam yang sama bila paket utama juga berentang, selain itu jam pickup + lama paket.
+  const rdi=pt?'':i===0?mainRg:(K.rg&&PK[cur].rg?mainRg:(pu?addMin(pu,K.h*60):''));
+  const o={no:'DCL-'+ds+'-'+String(++n).padStart(3,'0'),t:now+i,name,phone:$('ph').value.trim(),pk:it.pk,qty:it.qty,price:K.p,km,total:tot(it.pk,it.qty,K.p,km),pay:'',paid:false,note:$('nt').value.trim(),loc:$('lc').value.trim()||(pt?pp:''),map:$('mp').value.trim()||(pt?PMAP:''),pu,rd:rdi,pd:pu?dayOf(now+(+$('pdd').value||0)*864e5):'',s:0};
+  if(pt)Object.assign(o,{prop:pp,room,cl,tr,bags,src:'Partner'});else o.src=$('src').value;
+  return o;
+ });
  const b=$('save'),bt=b.textContent;b.disabled=true;b.textContent='Menyimpan...';
- orders.unshift(o);persist();
- let ok=false,expired=false;
- try{
-  const r=await api('upsert',{order:clean(o)},10000);
-  if(r.ok){Object.assign(o,r.order,{s:1});ok=true}
-  else if(r.error==='auth'||r.error==='locked')expired=true;
- }catch(e){}
+ // unshift terbalik supaya Paket 1 tampil paling atas di daftar
+ made.slice().reverse().forEach(o=>orders.unshift(o));persist();
+ let allOk=true,expired=false;
+ for(const o of made){
+  try{
+   const r=await api('upsert',{order:clean(o)},10000);
+   if(r.ok){const lo=live(o);Object.assign(lo,r.order,{s:1})}
+   else{allOk=false;if(r.error==='auth'||r.error==='locked')expired=true}
+  }catch(e){allOk=false}
+ }
+ const o=live(made[0]);
  persist();b.disabled=false;b.textContent=bt;
- ['nm','ph','nt','lc','mp','puh','pum','rdh','rdm','dk','src','bg'].forEach(i=>$(i).value='');pdTouched=false;tzHint();$('qty').value=PK[cur].m;calc();
+ ['nm','ph','nt','lc','mp','puh','pum','rdh','rdm','dk','src','bg'].forEach(i=>$(i).value='');pdTouched=false;tzHint();$('qty').value=PK[cur].m;xp=[];xpDraw();calc();
  if(expired){lock('Sesi login tidak valid. Order tersimpan di perangkat dan akan dikirim setelah masuk lagi.');return}
- setSt(!ok);showRc(o);
- toast(ok?'Order tersimpan di Google Sheet, nota siap':'Tersimpan di perangkat, akan dikirim saat online');
+ setSt(!allOk);showRc(o,made.map(live));
+ toast(allOk?(made.length>1?made.length+' nota tersimpan di Google Sheet':'Order tersimpan di Google Sheet, nota siap'):'Tersimpan di perangkat, akan dikirim saat online');
 };
 
-function showRc(o){
+// Menampilkan nota. Bila transaksi punya beberapa paket (grp), tampil tombol pindah antar nota.
+function showRc(o,grp){
+ const bar=$('rcm');
+ if(grp&&grp.length>1){bar.hidden=false;bar.innerHTML=grp.map((g,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(g.t===o.t)+'">Nota '+(i+1)+': '+esc(PK[g.pk].n)+'</button>').join('');
+  bar.querySelectorAll('button').forEach(bt=>bt.onclick=()=>showRc(live(grp[+bt.dataset.i]),grp))}
+ else{bar.hidden=true;bar.innerHTML=''}
  last=o;$('rcw').hidden=false;$('rpw').hidden=true;$('eww').hidden=true;$('rcnw').hidden=wOk(o);draw(o);
  $('rcw').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1127,7 +1197,8 @@ $('rpwa').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent($('
 const live=o=>orders.find(x=>x.t===o.t)||o;
 const ewOrder=()=>last&&(orders.find(x=>x.t===last.t)||last);
 const fmtQ=n=>String(Math.round(n*100)/100).replace('.',',');
-const ewQ=o=>PK[o.pk].pt?R1(+$('ewcl').value+ +$('ewtr').value):Math.round((+$('ewq').value||0)*100)/100;
+// Partner: berat ditagih = TOTAL BERAT dibulatkan ke kg terdekat (37,92 -> 38). Kantong CLEAN/TREATMENT tidak ikut menentukan harga.
+const ewQ=o=>PK[o.pk].pt?Math.round(+$('ewtt').value||0):Math.round((+$('ewq').value||0)*100)/100;
 // Diskon di Edit Timbangan: nominal Rp, atau persen dari tagihan (berat x harga + biaya antar). Disimpan sebagai nominal Rp.
 function ewDs(o,q){
  const v=Math.max(0,+$('ewd').value||0),g=q>0?gross(o.pk,q,o.price,o.km):0;
@@ -1143,7 +1214,8 @@ function ewCalc(){
   'Total baru: '+(q>0?rp(nt)+' ('+fmtQ(bq(o.pk,q))+' '+P.u+(q<=P.m?', minimum':bq(o.pk,q)!==q?', dibulatkan ke atas':'')+')':'-')+
   (q>0&&d?'\nSelisih: '+(d>0?'+':'-')+rp(Math.abs(d)):'');
  let w='';
- if(q>0&&bq(o.pk,q)!==q&&q>P.m)w+='Dibulatkan ke atas: '+fmtQ(q)+' '+P.u+' ditagih '+fmtQ(bq(o.pk,q))+' '+P.u+'.\n';
+ if(P.pt&&q>0&&+$('ewtt').value!==q)w+='Total berat '+fmtQ(+$('ewtt').value)+' kg dibulatkan menjadi '+q+' kg (ditagih '+q+' kg x '+rp(o.price)+').\n';
+ if(!P.pt&&q>0&&bq(o.pk,q)!==q&&q>P.m)w+='Dibulatkan ke atas: '+fmtQ(q)+' '+P.u+' ditagih '+fmtQ(bq(o.pk,q))+' '+P.u+'.\n';
  if(q>0&&q<P.m)w+='Di bawah minimum order ('+fmtQ(P.m)+' '+P.u+'). Total tetap dihitung minimum '+fmtQ(P.m)+' '+P.u+'.\n';
  if(q>0&&d&&o.paid)w+='Order ini sudah Lunas. Selisih '+rp(Math.abs(d))+(d>0?' perlu ditagih ke pelanggan.':' perlu dikembalikan ke pelanggan.');
  $('ewn').textContent=w.trim();
@@ -1154,17 +1226,17 @@ function openEw(){
  $('ewl').textContent=P.u==='kg'?'Berat hasil timbang (kg)':'Jumlah '+P.u+' (hasil hitung)';
  $('ewq').step=P.u==='kg'?'0.1':'1';
  $('ewone').hidden=!!P.pt;$('ewpt').hidden=!P.pt;
- $('ewq').value=o.qty;$('ewcl').value=o.cl||0;$('ewtr').value=o.tr||0;$('ewd').value=o.ds||'';$('ewdu').value='rp';ewCalc();
+ $('ewq').value=o.qty;$('ewtt').value=P.pt&&wOk(o)?o.qty:'';$('ewcl').value=o.cl||'';$('ewtr').value=o.tr||'';$('ewd').value=o.ds||'';$('ewdu').value='rp';ewCalc();
  $('rpw').hidden=true;$('eww').hidden=false;
- $('eww').scrollIntoView({behavior:'smooth',block:'nearest'});(P.pt?$('ewcl'):$('ewq')).focus();
+ $('eww').scrollIntoView({behavior:'smooth',block:'nearest'});(P.pt?$('ewtt'):$('ewq')).focus();
 }
 $('ew').onclick=openEw;
-$('ewq').oninput=ewCalc;$('ewcl').oninput=ewCalc;$('ewtr').oninput=ewCalc;$('ewd').oninput=ewCalc;$('ewdu').onchange=ewCalc;
+$('ewq').oninput=ewCalc;$('ewtt').oninput=ewCalc;$('ewcl').oninput=ewCalc;$('ewtr').oninput=ewCalc;$('ewd').oninput=ewCalc;$('ewdu').onchange=ewCalc;
 $('ewc').onclick=()=>{$('eww').hidden=true};
 $('ews').onclick=()=>{
  const o=ewOrder();if(!o)return;
  const q=ewQ(o),pt=!!PK[o.pk].pt;
- if(!(q>0)){toast('Isi berat dengan angka lebih dari 0');(pt?$('ewcl'):$('ewq')).focus();return}
+ if(!(q>0)){toast(pt?'Total berat wajib diisi (minimal 1 kg setelah dibulatkan)':'Isi berat dengan angka lebih dari 0');(pt?$('ewtt'):$('ewq')).focus();return}
  const nds=ewDs(o,q);
  if(wOk(o)&&q===o.qty&&nds===(o.ds||0)&&tot(o.pk,q,o.price,o.km,nds)===o.total&&(!pt||(R1($('ewcl').value)===(o.cl||0)&&R1($('ewtr').value)===(o.tr||0)))){$('eww').hidden=true;toast('Tidak ada perubahan');return}
  if(!isOwner()&&wOk(o)){rqOpen(o,q,nds,pt);return}
@@ -1269,15 +1341,14 @@ let oeO=null,oeMan=false;
 const oq=id=>$('oe_'+id);
 function oeCalc(){
  if(oeMan)return;
- const pk=oq('pk').value,P=PK[pk],q=P.pt?(R1(+oq('cl').value+ +oq('tr').value)||+oq('qty').value||0):(+oq('qty').value||0);
+ const pk=oq('pk').value,P=PK[pk],q=P.pt?(oq('wt').checked?Math.round(+oq('qty').value||0):(+oq('qty').value||0)):(+oq('qty').value||0);
  oq('total').value=tot(pk,q,+oq('price').value||0,P.dl?(+oq('km').value||0):0,Math.round(+oq('ds').value||0));
 }
 function oeUi(){
  const P=PK[oq('pk').value];
  document.querySelectorAll('#oef [data-vp]').forEach(e=>e.hidden=!P.pt);
- document.querySelectorAll('#oef [data-nvp]').forEach(e=>e.hidden=!!P.pt);
  document.querySelectorAll('#oef [data-dl]').forEach(e=>e.hidden=!P.dl);
- $('oe_qul').textContent='Jumlah ('+P.u+')';
+ $('oe_qul').textContent=P.pt?'Total berat (kg, dibulatkan ke kg utuh)':'Jumlah ('+P.u+')';
 }
 function openOe(o){
  if(!isOwner())return;
@@ -1294,9 +1365,9 @@ function openOe(o){
   f('src','Asal pelanggan','<select id="oe_src"><option value="">-</option>'+opt(srcs,o.src||'')+'</select>')+
  '</div><div class="oeh">Paket dan harga</div><div class="oeg">'+
   f('pk','Paket','<select id="oe_pk">'+Object.keys(PK).map(k=>'<option value="'+k+'"'+(k===o.pk?' selected':'')+'>'+esc(PK[k].n)+'</option>').join('')+'</select>','full')+
-  '<div data-nvp><label for="oe_qty" id="oe_qul">Jumlah</label>'+I('qty','number',o.qty,'step="any" min="0" inputmode="decimal"')+'</div>'+
-  '<div data-vp hidden><label for="oe_cl">Kantong CLEAN (kg)</label>'+I('cl','number',o.cl||'','step="any" min="0" inputmode="decimal"')+'</div>'+
-  '<div data-vp hidden><label for="oe_tr">Kantong TREATMENT (kg)</label>'+I('tr','number',o.tr||'','step="any" min="0" inputmode="decimal"')+'</div>'+
+  '<div><label for="oe_qty" id="oe_qul">Jumlah</label>'+I('qty','number',o.qty,'step="any" min="0" inputmode="decimal"')+'</div>'+
+  '<div data-vp hidden><label for="oe_cl">Kantong CLEAN (kg, opsional)</label>'+I('cl','number',o.cl||'','step="any" min="0" inputmode="decimal"')+'</div>'+
+  '<div data-vp hidden><label for="oe_tr">Kantong TREATMENT (kg, opsional)</label>'+I('tr','number',o.tr||'','step="any" min="0" inputmode="decimal"')+'</div>'+
   '<div data-vp hidden><label for="oe_prop">Properti</label>'+I('prop','text',o.prop||'','maxlength="40"')+'</div>'+
   '<div data-vp hidden><label for="oe_bags">Jumlah kantong</label>'+I('bags','number',o.bags||'','step="1" min="0" inputmode="numeric"')+'</div>'+
   '<div data-vp hidden><label for="oe_room">Kamar</label>'+I('room','text',o.room||'','maxlength="30"')+'</div>'+
@@ -1320,6 +1391,7 @@ function openOe(o){
  '</div>';
  const auto=tot(o.pk,o.qty,o.price,o.km,o.ds||0);oeMan=auto!==o.total;$('oe_mn').hidden=!oeMan;
  ['qty','cl','tr','price','km','ds'].forEach(i=>oq(i).oninput=()=>{oeCalc()});
+ oq('wt').onchange=oeCalc; // centang 'Sudah ditimbang' ikut mengubah pembulatan partner
  const pdv=()=>oq('pd').value||pdOf(oeO);
  const dayAdd=(d,n)=>{const a=d.split('-').map(Number);return new Date(Date.UTC(a[0],a[1]-1,a[2]+n)).toISOString().slice(0,10)};
  const n0=(pu,rd,P)=>(rd<pu||(rd===pu&&P.h>=24))?1:0;
@@ -1344,7 +1416,7 @@ function openOe(o){
  $('oes').onclick=async()=>{
   const g=id=>oq(id).value,pk=g('pk'),P=PK[pk];
   const fo={no:g('no').trim(),name:g('name').trim(),phone:g('phone').trim(),src:g('src'),pk,
-   qty:+g('qty')||0,cl:P.pt?+g('cl')||0:0,tr:P.pt?+g('tr')||0:0,prop:g('prop').trim(),room:g('room').trim(),bags:P.pt?Math.round(+g('bags')||0):0,
+   qty:P.pt&&oq('wt').checked?Math.round(+g('qty')||0):(+g('qty')||0),cl:P.pt?+g('cl')||0:0,tr:P.pt?+g('tr')||0:0,prop:g('prop').trim(),room:g('room').trim(),bags:P.pt?Math.round(+g('bags')||0):0,
    price:+g('price')||0,km:P.dl?+g('km')||0:0,ds:Math.round(+g('ds')||0),total:g('total')===''?'':Math.round(+g('total')),
    paid:g('paid')==='1',pay:g('pay'),sp:null,pa:fromLoc(g('pa')),dn:fromLoc(g('dn')),wt:oq('wt').checked,
    pu:g('pu'),rd:rdSave(),pd:g('pd'),loc:g('loc').trim(),map:g('map').trim(),note:g('note').trim(),cn:g('cn').trim()};
@@ -1355,7 +1427,7 @@ function openOe(o){
     fo.pay=ks.sort((x,y)=>sp[y]-sp[x])[0];if(ks.length>1)fo.sp=sp}}
   if(!fo.no){toast('Nomor nota tidak boleh kosong');return}
   if(!fo.name){toast('Nama pelanggan tidak boleh kosong');return}
-  if(P.pt?!(fo.cl+fo.tr>0||fo.qty>0):!(fo.qty>0)){toast('Jumlah harus lebih dari 0');return}
+  if(!(fo.qty>0)){toast(P.pt?'Total berat wajib diisi (minimal 1 kg)':'Jumlah harus lebih dari 0');return}
   if(!(fo.price>=0)||!(fo.total===''||fo.total>=0)){toast('Harga atau total tidak valid');return}
   if(fo.paid&&!fo.pa)fo.pa=oeO.t;
   const b=$('oes');b.disabled=true;b.textContent='Menyimpan...';
@@ -1763,7 +1835,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-092233';
+const BUILD='20261207-125644';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
