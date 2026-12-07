@@ -165,8 +165,8 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .auto{background:var(--pale);border-radius:10px;padding:11px 12px;font-size:15px;color:var(--ink);line-height:1.4}
 .ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:10px 0 0}
 .ck input{width:auto}
-#cf,#cs{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
-#cf.on,#cs.on{display:flex}
+#cf,#cs,#es{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#cf.on,#cs.on,#es.on{display:flex}
 #oe,#od{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:12px;z-index:12}
 #oe.on,#od.on{display:flex}
 #oe .bx{background:var(--card);border-radius:22px;padding:18px;max-width:760px;width:100%;max-height:94vh;overflow:auto;box-shadow:0 12px 40px #3b2f6366}
@@ -183,9 +183,9 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .btn.dg{background:#b3261e;color:#fff;box-shadow:none}
 .oemn{font-size:12px;color:#b3261e;margin-top:3px}
 @media(max-width:560px){.oeg{grid-template-columns:1fr}}
-#cf .bx,#cs .bx{background:var(--card);border-radius:22px;padding:22px;max-width:360px;width:100%;box-shadow:0 12px 40px #3b2f6366}
-#cf h3,#cs h3{margin:0 0 6px;font:700 20px Outfit,system-ui,sans-serif;color:var(--pri)}
-#cf p,#cs p{margin:0;color:var(--ink);line-height:1.5}
+#cf .bx,#cs .bx,#es .bx{background:var(--card);border-radius:22px;padding:22px;max-width:360px;width:100%;box-shadow:0 12px 40px #3b2f6366}
+#cf h3,#cs h3,#es h3{margin:0 0 6px;font:700 20px Outfit,system-ui,sans-serif;color:var(--pri)}
+#cf p,#cs p,#es p{margin:0;color:var(--ink);line-height:1.5}
 .cfr{display:flex;align-items:center;gap:10px;margin-bottom:8px}.cfr label{flex:0 0 96px;margin:0}.cfr input{flex:1;min-width:0}.cfc{font-size:14px;font-weight:600;margin:4px 0 10px}.cfc.ok{color:#1B7F4B}.cfc.bad{color:#B4541A}
 #ewi{white-space:pre-line}
 #ewn{color:var(--warn);font-weight:600;font-size:14px;margin-top:8px;white-space:pre-line}
@@ -339,6 +339,7 @@ body.locked #dsb{display:none}
 .rvi{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-size:14px}
 .rvi b{color:var(--ink)}
 .rvi .nt{color:var(--mute);font-style:italic;margin-top:4px}
+.oc-chip.es{border:1.5px dashed var(--pri);background:#fff;color:#4b3b7e;cursor:pointer;font-family:inherit}
 .oc-chip.pend{background:#ede4ff;color:#5b21b6}
 @media(prefers-reduced-motion:reduce){#rqb{animation:none}}
 </style>
@@ -448,7 +449,7 @@ body.locked #dsb{display:none}
       <!-- Partner (The Peak Villas): TOTAL BERAT wajib (dibulatkan ke kg utuh, jadi dasar harga). Rincian kantong CLEAN/TREATMENT hanya opsional/catatan. -->
       <div id="ewpt" hidden>
         <label for="ewtt">Total berat (kg) <span style="color:#c0392b">wajib</span></label>
-        <input id="ewtt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="mis. 37,92 menjadi 38 kg">
+        <input id="ewtt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="mis. 14,3 ditagih 15 kg">
         <div class="g2" style="margin-top:8px">
           <div><label for="ewcl">Kantong CLEAN (kg, opsional)</label><input id="ewcl" type="number" min="0" step="0.1" inputmode="decimal"></div>
           <div><label for="ewtr">Kantong TREATMENT (kg, opsional)</label><input id="ewtr" type="number" min="0" step="0.1" inputmode="decimal"></div>
@@ -514,6 +515,14 @@ body.locked #dsb{display:none}
    <div id="cfc" class="cfc"></div>
    <div class="row"><button class="btn" id="cfk">Simpan lunas campuran</button></div>
   </div>
+</div></div>
+<!-- Dialog atur estimasi antar partner (boleh admin & owner). Waktu dalam WITA. Server: action setest. -->
+<div id="es" role="dialog" aria-modal="true" aria-labelledby="est_t"><div class="bx">
+  <h3 id="est_t">Estimasi antar partner</h3><p id="est_m"></p>
+  <label for="est_d" style="margin-top:12px">Tanggal</label><input id="est_d" type="date">
+  <label style="margin-top:10px">Jam (WITA)</label>
+  <div class="g2"><select id="est_h" aria-label="Jam"></select><select id="est_n" aria-label="Menit"></select></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="est_s">Simpan</button><button class="btn line" id="est_c">Batal</button></div>
 </div></div>
 <div id="dla" hidden><button type="button" id="dlb"></button><div id="dll" hidden></div></div>
 <div id="nv" class="nv" hidden role="status"><span>Versi baru aplikasi tersedia.</span><button type="button" id="nvb">Muat ulang sekarang</button></div>
@@ -620,7 +629,8 @@ const rpE=n=>'Rp '+Math.round(n).toLocaleString('en-US');
 const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):PK[o.pk].u==='pcs'?(o.qty>1?'pcs':'pc'):'kg';
 const payE={Tunai:'Cash',QRIS:'QRIS',Transfer:'Bank transfer'};
 // Tagihan: sampai minimum paket dihitung minimum; di atas minimum dibulatkan ke atas ke kg penuh (5,1 kg jadi 6 kg)
-const bq=(pk,q)=>{const m=PK[pk].m;q=Math.round(q*100)/100;if(PK[pk].ex)return q;return q<=m?m:Math.ceil(q-1e-9)};
+const bq=(pk,q)=>{const m=PK[pk].m;q=Math.round(q*100)/100;if(PK[pk].pt)return q<=m?m:Math.max(1,Math.ceil(q-1e-9)); // partner: berat asli dibulatkan KE ATAS ke kg utuh (14,1 -> 15; 14,0 tetap 14)
+ if(PK[pk].ex)return q;return q<=m?m:Math.ceil(q-1e-9)};
 // Biaya antar (hanya paket dengan dl): gratis sampai 1 km, di atasnya Rp10.000 per km (dibulatkan ke atas ke km penuh)
 const FREE_KM=1,PER_KM=10000;
 const fee=(pk,km)=>PK[pk].dl&&km>FREE_KM?Math.ceil(km-FREE_KM-1e-9)*PER_KM:0;
@@ -648,19 +658,26 @@ const ptReady=o=>{
 };
 const rdT=o=>String(o.rd||'').split('+')[0];
 const rdN=o=>{const m=String(o.rd||'').match(/\+(\d)$/);return m?+m[1]:null};
+// ESTIMASI ANTAR PARTNER: diatur manual (admin/owner lewat tombol 'Atur estimasi'). Disimpan di rd (HH:MM, WITA) + pd (YYYY-MM-DD).
+// hasEst(o)=true bila order boleh punya penanda deadline (non-partner selalu; partner hanya bila estimasi sudah diisi atau PT_AUTO).
+const ptEst=o=>/^\d{4}-\d{2}-\d{2}$/.test(o.pd||'')&&/^\d{2}:\d{2}/.test(o.rd||'');
+const hasEst=o=>!PK[o.pk].pt||PT_AUTO||ptEst(o);
 const readyAt=o=>{
- if(PK[o.pk].pt)return ptReady(o);
+ if(PK[o.pk].pt){
+  if(ptEst(o)){const a=o.pd.split('-').map(Number),b=rdT(o).split(':').map(Number);return Date.UTC(a[0],a[1]-1,a[2],b[0],b[1])-288e5}
+  return PT_AUTO?ptReady(o):9e15; // tanpa estimasi: tidak ada deadline
+ }
  if(!(o.pu&&o.rd))return o.t+PK[o.pk].h*3600000;
  const a=pdOf(o).split('-').map(Number),b=rdT(o).split(':').map(Number),r=rdT(o),n=rdN(o);
  return Date.UTC(a[0],a[1]-1,a[2]+(n!==null?n:(r<o.pu||(r===o.pu&&PK[o.pk].h>=24)?1:0)),b[0],b[1])-288e5;
 };
 const ptName=o=>(o.prop||'Partner')+(o.room?' room '+o.room:'');
 const fdS=t=>{const s=fdR(t);return s.slice(0,6)+', '+s.slice(-5)+' WITA'};
-const waMsgE=o=>PK[o.pk].pt?'Hello, Dewata Clean Laundry has received laundry from '+ptName(o)+' on '+fdE(o.t)+': CLEAN '+(o.cl||0)+' kg, TREATMENT '+(o.tr||0)+' kg ('+o.qty+' kg total), '+rpE(o.total)+'.'+(PT_AUTO?' Estimated return: '+fdE(readyAt(o))+'.':'')+' Thank you!':'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+(wOk(o)?', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)'):'. The price will be confirmed after weighing')+'. Estimated ready: '+fdE(readyAt(o))+'. Thank you!';
+const waMsgE=o=>PK[o.pk].pt?'Hello, Dewata Clean Laundry has received laundry from '+ptName(o)+' on '+fdE(o.t)+': '+bq(o.pk,o.qty)+' kg'+(bq(o.pk,o.qty)!==o.qty?' (actual '+o.qty+' kg)':'')+', '+rpE(o.total)+'.'+(PT_AUTO?' Estimated return: '+fdE(readyAt(o))+'.':'')+' Thank you!':'Hello '+o.name+', receipt '+o.no+' from Dewata Clean Laundry: '+PK[o.pk].n+(wOk(o)?', total '+rpE(o.total)+(o.paid?' (paid)':' (unpaid, pay on pick-up)'):'. The price will be confirmed after weighing')+'. Estimated ready: '+fdE(readyAt(o))+'. Thank you!';
 function buildReport(o){
  const P=PK[o.pk],L=['\u{1F3F7}\uFE0F '+o.no,'\u{1F4C5} '+fdR(o.t),'\u{1F464} '+o.name];
  if(o.phone)L.push('\u{1F4F1} '+o.phone);
- if(P.pt){L.push('\u{1F3E2} '+(o.prop||'-')+(o.room?' | Kamar '+o.room:'')+(o.bags?' | '+o.bags+' kantong':''));if(wOk(o))L.push('\u{1F9FA} CLEAN: '+(o.cl||0)+' kg | TREATMENT: '+(o.tr||0)+' kg')}
+ if(P.pt){L.push('\u{1F3E2} '+(o.prop||'-')+(o.room?' | Kamar '+o.room:'')+(o.bags?' | '+o.bags+' kantong':''));}
  const wd=wOk(o);
  L.push('','\u{1F4CB} Layanan: '+P.n,wd?'\u{1F4E6} Jumlah: '+o.qty+' '+P.u+(bq(o.pk,o.qty)!==o.qty?' (ditagih '+bq(o.pk,o.qty)+' '+P.u+')':''):'\u{1F4E6} Jumlah: belum ditimbang');
  if(P.dl&&o.km>0)L.push('\u{1F69A} Jarak antar: '+o.km+' km'+(fee(o.pk,o.km)?', biaya antar '+rp(fee(o.pk,o.km)).replace('Rp ','Rp'):' (gratis)'));
@@ -725,11 +742,11 @@ const ocDetail=(o,i)=>{
 };
 const ocCard=(o,i,n,tot)=>{
  const P=PK[o.pk],w=wOk(o),wa=waHref(o.phone);
- const sub=P.n+' · '+(P.pt?esc((o.prop||'')+(o.room?' '+o.room:''))+(o.bags?' · '+o.bags+' kantong':'')+' · '+(w?'C '+(o.cl||0)+' / T '+(o.tr||0)+' · ':''):'')+(w?o.qty+' '+P.u:'belum ditimbang')+(o.km>0?' · '+o.km+' km':'')+(o.ds>0?' · diskon '+rp(o.ds):'');
- const est=P.pt&&!PT_AUTO?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`;
+ const sub=P.n+' · '+(P.pt?esc((o.prop||'')+(o.room?' '+o.room:''))+(o.bags?' · '+o.bags+' kantong':'')+' · ':'')+(w?o.qty+' '+P.u:'belum ditimbang')+(o.km>0?' · '+o.km+' km':'')+(o.ds>0?' · diskon '+rp(o.ds):'');
+ const est=!hasEst(o)?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`;
  const ls=locSplit(o.loc),hm=mapOk(o),loc=(o.loc||hm||wa)?`<div class="oc-loc">${o.loc?'<span>\u{1F4CD} '+(hm?esc(o.loc):'<a class="ll" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ls.addr+' Bali')+'" target="_blank" rel="noopener">'+esc(ls.addr)+'</a>'+(ls.rest?', '+esc(ls.rest):''))+'</span>':''}${hm?`<a href="${esc(o.map)}" target="_blank" rel="noopener">\u{1F5FA}️ Maps</a>`:''}${wa?`<a class="wa" href="${wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="#25D366" d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2zm5.8 14.1c-.25.7-1.43 1.3-1.98 1.35-.5.05-1.13.07-1.8-.12-.42-.13-.95-.31-1.64-.6-2.9-1.25-4.8-4.17-4.94-4.37-.14-.2-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.3.58-.37.78-.37h.56c.18 0 .42-.07.65.5l.9 2.2c.07.15.1.3.02.48-.08.17-.12.28-.25.43l-.37.43c-.12.13-.25.27-.1.53.15.25.65 1.07 1.4 1.73.96.86 1.78 1.13 2.03 1.25.25.13.4.1.55-.07.15-.18.64-.75.8-1 .17-.27.34-.22.57-.13l1.82.86c.25.12.4.18.47.28.06.1.06.6-.19 1.3z"/></svg>Whatsapp</a>`:''}</div>`:'';
  const menu=isOwner()?`<button type="button" class="oc-more" data-mo="${i}" aria-label="Menu owner" aria-haspopup="true">⋯</button>${ocMenu===o.t?`<div class="oc-menu" role="menu"><button type="button" data-oe="${i}">✏️ Edit pesanan</button>${o.dn?`<button type="button" data-ou="${i}">↩️ Batalkan selesai</button>`:''}<button type="button" class="dg" data-od="${i}">\u{1F5D1}️ Hapus nota</button></div>`:''}`:'';
- return `<article class="oc ${o.dn?'rd':'rp'}${P.pt?' pt':''}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b>${P.pt?'<span class="oc-chip pt">\u{1F3E2} Partner</span>':''}<span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span><button type="button" class="oc-ph cp" data-cp="${esc(o.phone)}" title="Ketuk untuk menyalin nomor">\u{1F4DE} ${esc(o.phone)}</button>`:''}</div>${w?`<b class="oc-total">${rp(o.total)}</b>`:`<span class="oc-total pre"><b>${rp(P.p)} / ${P.u}</b><small>harga paket, belum final</small><small class="wj">wajib isi timbangan</small></span>`}</div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${reqOf(o)?'<span class="oc-chip pend">\u23F3 Menunggu izin owner</span>':''}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(payLbl(o))+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb'+(isOwner()?'':' ch')+'" '+(isOwner()?'':'role="button" tabindex="0" data-lc="'+i+'" ')+'title="Lunas'+(o.pay?' · '+esc(payLbl(o)):'')+(isOwner()?'':' · ketuk untuk minta ubah')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w&&!needPay(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
+ return `<article class="oc ${o.dn?'rd':'rp'}${P.pt?' pt':''}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b>${P.pt?'<span class="oc-chip pt">\u{1F3E2} Partner</span>':''}<span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span><button type="button" class="oc-ph cp" data-cp="${esc(o.phone)}" title="Ketuk untuk menyalin nomor">\u{1F4DE} ${esc(o.phone)}</button>`:''}</div>${w?`<b class="oc-total">${rp(o.total)}</b>`:`<span class="oc-total pre"><b>${rp(P.p)} / ${P.u}</b><small>harga paket, belum final</small><small class="wj">wajib isi timbangan</small></span>`}</div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${P.pt&&!o.dn?'<button type="button" class="oc-chip es" data-es="'+i+'">\u23F1 '+(ptEst(o)?'Ubah':'Atur')+' estimasi antar</button>':''}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${reqOf(o)?'<span class="oc-chip pend">\u23F3 Menunggu izin owner</span>':''}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(payLbl(o))+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb'+(isOwner()?'':' ch')+'" '+(isOwner()?'':'role="button" tabindex="0" data-lc="'+i+'" ')+'title="Lunas'+(o.pay?' · '+esc(payLbl(o)):'')+(isOwner()?'':' · ketuk untuk minta ubah')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w&&!needPay(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
 };
 const clean=o=>({bags:o.bags||0,sp:o.sp||null,cn:o.cn||'',pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
@@ -1123,7 +1140,7 @@ function draw(o){
  row('Date',fdE(o.t),y);y+=38;
  row('Customer',o.name,y,1);y+=38;
  if(o.phone){row('WhatsApp',o.phone,y);y+=38}
- if(P.pt){row('Property',o.prop||'-',y,1);y+=38;if(o.room){row('Room',o.room,y);y+=38}if(o.bags){row('Number of bags',String(o.bags),y);y+=38}if(wOk(o)){row('CLEAN bag',(o.cl||0)+' kg',y);y+=38;row('TREATMENT bag',(o.tr||0)+' kg',y);y+=38}}
+ if(P.pt){row('Property',o.prop||'-',y,1);y+=38;if(o.room){row('Room',o.room,y);y+=38}if(o.bags){row('Number of bags',String(o.bags),y);y+=38}}
  y+=4;dash(y);y+=44;
  x.textAlign='left';x.fillStyle='#3b2f63';x.font='bold 26px sans-serif';x.fillText(P.n,L,y);y+=38;
  if(!wOk(o)){
@@ -1200,8 +1217,8 @@ $('rpwa').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent($('
 const live=o=>orders.find(x=>x.t===o.t)||o;
 const ewOrder=()=>last&&(orders.find(x=>x.t===last.t)||last);
 const fmtQ=n=>String(Math.round(n*100)/100).replace('.',',');
-// Partner: berat ditagih = TOTAL BERAT dibulatkan ke kg terdekat (37,92 -> 38). Kantong CLEAN/TREATMENT tidak ikut menentukan harga.
-const ewQ=o=>PK[o.pk].pt?Math.round(+$('ewtt').value||0):Math.round((+$('ewq').value||0)*100)/100;
+// Partner: simpan BERAT ASLI (37,92); tagihan memakai bq() yang membulatkan KE ATAS ke kg utuh (38). Kantong CLEAN/TREATMENT tidak menentukan harga.
+const ewQ=o=>PK[o.pk].pt?Math.round((+$('ewtt').value||0)*100)/100:Math.round((+$('ewq').value||0)*100)/100;
 // Diskon di Edit Timbangan: nominal Rp, atau persen dari tagihan (berat x harga + biaya antar). Disimpan sebagai nominal Rp.
 function ewDs(o,q){
  const v=Math.max(0,+$('ewd').value||0),g=q>0?gross(o.pk,q,o.price,o.km):0;
@@ -1217,7 +1234,7 @@ function ewCalc(){
   'Total baru: '+(q>0?rp(nt)+' ('+fmtQ(bq(o.pk,q))+' '+P.u+(q<=P.m?', minimum':bq(o.pk,q)!==q?', dibulatkan ke atas':'')+')':'-')+
   (q>0&&d?'\nSelisih: '+(d>0?'+':'-')+rp(Math.abs(d)):'');
  let w='';
- if(P.pt&&q>0&&+$('ewtt').value!==q)w+='Total berat '+fmtQ(+$('ewtt').value)+' kg dibulatkan menjadi '+q+' kg (ditagih '+q+' kg x '+rp(o.price)+').\n';
+ if(P.pt&&q>0&&bq(o.pk,q)!==q)w+='Berat asli '+fmtQ(q)+' kg dibulatkan ke atas menjadi '+bq(o.pk,q)+' kg (ditagih '+bq(o.pk,q)+' kg x '+rp(o.price)+').\n';
  if(!P.pt&&q>0&&bq(o.pk,q)!==q&&q>P.m)w+='Dibulatkan ke atas: '+fmtQ(q)+' '+P.u+' ditagih '+fmtQ(bq(o.pk,q))+' '+P.u+'.\n';
  if(q>0&&q<P.m)w+='Di bawah minimum order ('+fmtQ(P.m)+' '+P.u+'). Total tetap dihitung minimum '+fmtQ(P.m)+' '+P.u+'.\n';
  if(q>0&&d&&o.paid)w+='Order ini sudah Lunas. Selisih '+rp(Math.abs(d))+(d>0?' perlu ditagih ke pelanggan.':' perlu dikembalikan ke pelanggan.');
@@ -1344,14 +1361,14 @@ let oeO=null,oeMan=false;
 const oq=id=>$('oe_'+id);
 function oeCalc(){
  if(oeMan)return;
- const pk=oq('pk').value,P=PK[pk],q=P.pt?(oq('wt').checked?Math.round(+oq('qty').value||0):(+oq('qty').value||0)):(+oq('qty').value||0);
+ const pk=oq('pk').value,P=PK[pk],q=+oq('qty').value||0;
  oq('total').value=tot(pk,q,+oq('price').value||0,P.dl?(+oq('km').value||0):0,Math.round(+oq('ds').value||0));
 }
 function oeUi(){
  const P=PK[oq('pk').value];
  document.querySelectorAll('#oef [data-vp]').forEach(e=>e.hidden=!P.pt);
  document.querySelectorAll('#oef [data-dl]').forEach(e=>e.hidden=!P.dl);
- $('oe_qul').textContent=P.pt?'Total berat (kg, dibulatkan ke kg utuh)':'Jumlah ('+P.u+')';
+ $('oe_qul').textContent=P.pt?'Berat asli (kg, ditagih dibulatkan ke atas)':'Jumlah ('+P.u+')';
 }
 function openOe(o){
  if(!isOwner())return;
@@ -1394,7 +1411,7 @@ function openOe(o){
  '</div>';
  const auto=tot(o.pk,o.qty,o.price,o.km,o.ds||0);oeMan=auto!==o.total;$('oe_mn').hidden=!oeMan;
  ['qty','cl','tr','price','km','ds'].forEach(i=>oq(i).oninput=()=>{oeCalc()});
- oq('wt').onchange=oeCalc; // centang 'Sudah ditimbang' ikut mengubah pembulatan partner
+ 
  const pdv=()=>oq('pd').value||pdOf(oeO);
  const dayAdd=(d,n)=>{const a=d.split('-').map(Number);return new Date(Date.UTC(a[0],a[1]-1,a[2]+n)).toISOString().slice(0,10)};
  const n0=(pu,rd,P)=>(rd<pu||(rd===pu&&P.h>=24))?1:0;
@@ -1419,7 +1436,7 @@ function openOe(o){
  $('oes').onclick=async()=>{
   const g=id=>oq(id).value,pk=g('pk'),P=PK[pk];
   const fo={no:g('no').trim(),name:g('name').trim(),phone:g('phone').trim(),src:g('src'),pk,
-   qty:P.pt&&oq('wt').checked?Math.round(+g('qty')||0):(+g('qty')||0),cl:P.pt?+g('cl')||0:0,tr:P.pt?+g('tr')||0:0,prop:g('prop').trim(),room:g('room').trim(),bags:P.pt?Math.round(+g('bags')||0):0,
+   qty:Math.round((+g('qty')||0)*100)/100,cl:P.pt?+g('cl')||0:0,tr:P.pt?+g('tr')||0:0,prop:g('prop').trim(),room:g('room').trim(),bags:P.pt?Math.round(+g('bags')||0):0,
    price:+g('price')||0,km:P.dl?+g('km')||0:0,ds:Math.round(+g('ds')||0),total:g('total')===''?'':Math.round(+g('total')),
    paid:g('paid')==='1',pay:g('pay'),sp:null,pa:fromLoc(g('pa')),dn:fromLoc(g('dn')),wt:oq('wt').checked,
    pu:g('pu'),rd:rdSave(),pd:g('pd'),loc:g('loc').trim(),map:g('map').trim(),note:g('note').trim(),cn:g('cn').trim()};
@@ -1552,7 +1569,7 @@ let dlOpen=false;
 function dlTick(){
  const a=$('dla');if(!a)return;
  const n=Date.now(),L=[];
- if(cred)orders.forEach(o=>{if(o.dn||!PK[o.pk]||(PK[o.pk].pt&&!PT_AUTO))return;const d=readyAt(o)-n;if(d<=36e5)L.push({o,d})});
+ if(cred)orders.forEach(o=>{if(o.dn||!PK[o.pk]||!hasEst(o))return;const d=readyAt(o)-n;if(d<=36e5)L.push({o,d})});
  L.sort((x,y)=>x.d-y.d);
  if(!L.length){a.hidden=true;dlOpen=false;tbSet(0,0);return}
  const late=L.filter(x=>x.d<0).length,soon=L.length-late;
@@ -1663,11 +1680,38 @@ const pparts=o=>{const k=pmv(o);if(!o.sp)return {[k]:o.total};const r={};let s=0
 const payLbl=o=>{const p=pparts(o),ks=Object.keys(p);return ks.length>1?ks.map(k=>k+' '+rp(p[k]).replace('Rp ','')).join(' + '):(o.pay||'')};
 const payPlain=o=>{const ks=Object.keys(pparts(o));return ks.length>1?ks.join(' + '):(o.pay||'')};
 let cnEdit=null,cnFocus=false,cnSel=[0,0];
-const VIEWS=[['Urutan',[['new','Terbaru'],['old','Terlama'],['dl','Deadline terdekat']]],['Saring',[['unpaid','Belum lunas'],['unw','Belum ditimbang'],['undone','Belum selesai'],['late','Terlambat'],['done','Sudah selesai']]]];
+// ===== Atur estimasi antar partner (admin & owner) =====
+let esCur=null;
+function openEs(o){
+ esCur=o;
+ $('est_m').textContent=o.no+' · '+o.name+'. Tentukan kapan laundry partner dikembalikan (waktu WITA).';
+ $('est_h').innerHTML=Array.from({length:24},(_,k)=>'<option value="'+z2(k)+'">'+z2(k)+'</option>').join('');
+ $('est_n').innerHTML=['00','15','30','45'].map(k=>'<option>'+k+'</option>').join('');
+ const cur0=ptEst(o)?readyAt(o):Date.now()+72*36e5,d=new Date(cur0+288e5);
+ $('est_d').value=d.getUTCFullYear()+'-'+z2(d.getUTCMonth()+1)+'-'+z2(d.getUTCDate());
+ $('est_h').value=z2(d.getUTCHours());
+ const mi=Math.round(d.getUTCMinutes()/15)*15%60;$('est_n').value=z2(mi);
+ $('es').classList.add('on');
+}
+$('est_c').onclick=()=>{$('es').classList.remove('on');esCur=null};
+$('es').onclick=e=>{if(e.target===$('es')){$('es').classList.remove('on');esCur=null}};
+$('est_s').onclick=async()=>{
+ const o=esCur;if(!o)return;
+ const pd=$('est_d').value,rd=$('est_h').value+':'+$('est_n').value;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(pd)){toast('Pilih tanggal dulu');return}
+ const b=$('est_s');b.disabled=true;b.textContent='Menyimpan...';
+ try{
+  const r=await api('setest',{t:o.t,pd,rd},15000);
+  if(!r.ok)throw r;
+  const lo=live(o);lo.pd=pd;lo.rd=rd;persist();$('es').classList.remove('on');esCur=null;render();toast('Estimasi antar disimpan');
+ }catch(x){toast(x&&x.error==='forbidden'?'Tidak diizinkan':'Gagal menyimpan estimasi, cek koneksi')}
+ finally{b.disabled=false;b.textContent='Simpan'}
+};
+const VIEWS=[['Urutan',[['new','Terbaru'],['old','Terlama'],['dl','Deadline terdekat']]],['Saring',[['unpaid','Belum lunas'],['unw','Belum ditimbang'],['undone','Belum selesai'],['late','Terlambat'],['done','Sudah selesai'],['pt','Partner']]]];
 let view='new';
 const VNAME={};VIEWS.forEach(g=>g[1].forEach(v=>VNAME[v[0]]=v[1]));
 const rdy=o=>{try{return readyAt(o)}catch(e){return o.t}};
-const vwOk=o=>{const n=Date.now();switch(view){case'unpaid':return !o.paid;case'unw':return !wOk(o);case'undone':case'dl':return !o.dn;case'late':return !o.dn&&rdy(o)<n;case'done':return !!o.dn;default:return true}};
+const vwOk=o=>{const n=Date.now();switch(view){case'unpaid':return !o.paid;case'unw':return !wOk(o);case'undone':case'dl':return !o.dn;case'late':return !o.dn&&hasEst(o)&&rdy(o)<n;case'done':return !!o.dn;case'pt':return !!PK[o.pk].pt;default:return true}};
 const vwCmp=(a,b)=>view==='old'?a.t-b.t:(view==='dl'||view==='late')?rdy(a)-rdy(b):view==='done'?(b.dn-a.dn):b.t-a.t;
 function vwUi(){
  $('svp').innerHTML=VIEWS.map(g=>'<div class="sg">'+g[0].toUpperCase()+'</div>'+g[1].map(v=>'<button type="button" data-v="'+v[0]+'" aria-pressed="'+(view===v[0])+'">'+v[1]+'</button>').join('')).join('');
@@ -1733,6 +1777,7 @@ function render(){
  if(cnEdit){const ta=$('tb').querySelector('[data-cnx]');if(ta){ta.value=cnEdit.v;ta.oninput=()=>{cnEdit.v=ta.value};if(cnFocus){ta.focus();try{ta.setSelectionRange(cnSel[0],cnSel[1])}catch(e){}}}}
  $('tb').querySelectorAll('[data-cn]').forEach(e=>e.onclick=()=>{const o=orders[+e.dataset.cn];cnEdit={t:o.t,orig:o.cn||'',v:o.cn||''};cnFocus=true;cnSel=[(o.cn||'').length,(o.cn||'').length];render()});
  $('tb').querySelectorAll('[data-mo]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();const o=orders[+e.dataset.mo];const was=ocMenu===o.t;closeMenu();if(!was){ocMenu=o.t;render()}});
+ $('tb').querySelectorAll('[data-es]').forEach(e=>e.onclick=()=>openEs(orders[+e.dataset.es]));
  $('tb').querySelectorAll('[data-oe]').forEach(e=>e.onclick=()=>{closeMenu();openOe(orders[+e.dataset.oe])});
  $('tb').querySelectorAll('[data-ou]').forEach(e=>e.onclick=()=>{closeMenu();askUndo(orders[+e.dataset.ou])});
  $('tb').querySelectorAll('[data-od]').forEach(e=>e.onclick=()=>{closeMenu();askDel(orders[+e.dataset.od])});
@@ -1838,7 +1883,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-130104';
+const BUILD='20261207-213633';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
