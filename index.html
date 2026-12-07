@@ -821,9 +821,9 @@ const aiMissing=()=>{
  return m;
 };
 let aiPkSet=false;
-const nowHM=()=>{const d=new Date(Date.now()+9e5);return String(d.getHours()).padStart(2,'0')+':'+String(Math.ceil(d.getMinutes()/5)*5%60).padStart(2,'0')};
+const nowHM=()=>{const d=new Date(Date.now()+9e5+288e5),m=(d.getUTCHours()*60+Math.ceil(d.getUTCMinutes()/5)*5)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function aiAsk(m){
- const L={nm:'Nama pelanggan',ph:'Nomor WhatsApp',pk:'Paket',lc:'Lokasi',src:'Asal pelanggan',pu:'Jam pickup',dk:'Jarak antar'};
+ const L={nm:'Nama pelanggan',ph:'Nomor WhatsApp',pk:'Paket',lc:'Lokasi',src:'Asal pelanggan',pu:'Jam pickup (WITA)',dk:'Jarak antar'};
  const pkOpts='<option value="">Pilih paket</option>'+Object.entries(PK).filter(e=>!e[1].pt).map(e=>'<option value="'+e[0]+'">'+e[1].n+'</option>').join('');
  const inp={nm:'<input id="aq_nm" maxlength="40">',ph:'<input id="aq_ph" inputmode="tel" maxlength="20">',lc:'<input id="aq_lc" maxlength="200">',
   pk:'<select id="aq_pk">'+pkOpts+'</select>',src:'<select id="aq_src">'+$('src').innerHTML+'</select>',pu:'<input id="aq_pu" type="time" value="'+nowHM()+'">',dk:'<select id="aq_dk">'+$('dk').innerHTML+'</select>'};
@@ -833,7 +833,7 @@ function aiAsk(m){
   const g=k=>($('aq_'+k)?$('aq_'+k).value.trim():'');
   if(m.includes('pk')&&g('pk')){const b=$('pk').querySelector('[data-k="'+g('pk')+'"]');if(b){b.click();aiPkSet=true}}
   ['nm','ph','lc','src','dk'].forEach(k=>{if(m.includes(k)&&g(k))$(k).value=g(k)});
-  if(m.includes('pu')&&g('pu')){const [h,mi]=g('pu').split(':');$('puh').value=h;$('pum').value=mi;$('puh').dispatchEvent(new Event('change'))}
+  if(m.includes('pu')&&g('pu')){const [h,mi]=g('pu').split(':'),t=((+h*60+(+mi)-(480-zoff()))%1440+1440)%1440;$('puh').value=String(Math.floor(t/60)).padStart(2,'0');$('pum').value=String(t%60).padStart(2,'0');$('puh').dispatchEvent(new Event('change'))}
   calc();
   const m2=aiMissing();
   if(m2.length){toast('Masih kurang: '+m2.map(k=>L[k]).join(', '));return}
@@ -1513,7 +1513,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261206-155728';
+const BUILD='20261207-021232';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
