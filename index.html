@@ -109,6 +109,23 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 #pmb .pmtot{grid-column:1/-1}
 #pmw .pmtot{margin-top:8px;padding-top:6px;font-size:14px}
 #pmw .pmt button{padding:5px 6px;font-size:12px}
+.rgb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin:8px 0;padding:10px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left}
+.rgo{position:fixed;inset:0;background:#3b2f6399;display:none;align-items:center;justify-content:center;padding:14px;z-index:10}.rgo.on{display:flex}
+.rgx{background:var(--card);border-radius:22px;padding:18px;max-width:640px;width:100%;max-height:94vh;overflow:auto;box-shadow:0 12px 40px #3b2f6366}
+.rgx h3{margin:0 0 10px;font:700 19px Outfit,system-ui,sans-serif;color:var(--pri)}
+.rgm{display:flex;gap:14px;flex-wrap:wrap}
+.rgp{flex:0 0 190px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);padding-right:8px}
+.rgp button{text-align:left;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.rgp button[aria-pressed=true]{background:var(--pale);color:var(--pri);font-weight:700}
+.rgc{flex:1;min-width:260px}
+.rgi{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rgf{flex:1;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;text-align:center;min-height:20px}.rgf.act{border-color:var(--pri);background:var(--pale)}
+.rgn{display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px}.rgn button{width:36px;height:36px;border:0;background:none;font-size:22px;color:var(--pri);cursor:pointer;border-radius:50%}.rgn b{font-size:14px;letter-spacing:.5px}
+.rgw,.rgd{display:grid;grid-template-columns:repeat(7,1fr)}.rgw span{text-align:center;font-size:12px;color:var(--mute);padding:4px 0}
+.rgd button{height:38px;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;border-radius:0}
+.rgd button:disabled{color:#b9b4c9;cursor:default}
+.rgd button.in{background:var(--pale)}.rgd button.st,.rgd button.en{background:var(--pri);color:#fff;font-weight:700}.rgd button.st{border-radius:50% 0 0 50%}.rgd button.en{border-radius:0 50% 50% 0}.rgd button.st.en{border-radius:50%}
+.rga{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.rga button{padding:9px 16px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.rga .pri{background:var(--pri);border-color:var(--pri);color:#fff}.rga .pri:disabled{opacity:.45}
+@media(max-width:600px){.rgp{flex:0 0 100%;flex-direction:row;flex-wrap:wrap;border-right:0;padding-right:0;gap:4px}.rgp button{border:1.5px solid var(--line);padding:7px 10px;font-size:13px}}
 #pmw .hint{font-size:11.5px}
 .pmr[aria-pressed="true"]{border-color:var(--pri);background:var(--pale)}
 .pmr b{font-size:15px}.pmr small{display:block;color:var(--mute);font-size:12px}
@@ -366,7 +383,7 @@ body.locked #dsb{display:none}
     <label for="src" id="srl">Asal pelanggan (wajib)</label>
     <select id="src"></select>
     <label for="lc" id="lcl">Lokasi (wajib)</label>
-    <input id="lc" maxlength="200" autocomplete="off" required placeholder="Contoh: The Nest Hotel Nusa Dua">
+    <input id="lc" maxlength="200" autocomplete="off" required placeholder="Contoh: Rhe Nest Hotel Nusa Dua">
     <label for="mp" id="mpl">Link Google Maps (opsional)</label>
     <input id="mp" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://maps.app.goo.gl/...">
     <div id="dkw" hidden>
@@ -431,10 +448,9 @@ body.locked #dsb{display:none}
   <div id="lgl"></div></div>
 </section>
 <section id="p2" hidden>
-  <div class="sdw"><label for="sd">Pilih tanggal</label><input type="date" id="sd" aria-label="Pilih tanggal pemasukan"><button type="button" id="sdr" hidden>Kembali ke hari ini</button></div>
   <div class="card" id="pmw">
     <label style="margin-top:0" id="pmt">Rincian pembayaran</label>
-    <div class="pmt"><button type="button" data-pd="d" aria-pressed="true">Tanggal dipilih</button><button type="button" data-pd="m" aria-pressed="false">Bulan ini</button><button type="button" data-pd="a" aria-pressed="false">Semua</button></div>
+    <button type="button" id="rgb" class="rgb" aria-haspopup="dialog"><span id="rgl">Hari ini</span><span aria-hidden="true">▾</span></button>
     <div id="pmb"></div>
     <div class="hint">Ketuk salah satu kotak (Tunai, QRIS, Transfer, Belum dibayar) untuk menyaring daftar. Ketuk lagi untuk menampilkan semua.</div>
   </div>
@@ -450,6 +466,19 @@ body.locked #dsb{display:none}
   </div>
 </section>
 </main>
+<!-- Pemilih rentang tanggal Pemasukan (gaya Google Ads): daftar preset + kalender rentang -->
+<div id="rg" class="rgo" role="dialog" aria-modal="true" aria-labelledby="rgt"><div class="rgx">
+ <h3 id="rgt">Pilih rentang tanggal</h3>
+ <div class="rgm">
+  <div class="rgp" id="rgp"></div>
+  <div class="rgc">
+   <div class="rgi"><div id="rgs" class="rgf"></div><span>–</span><div id="rge" class="rgf"></div></div>
+   <div class="rgn"><button type="button" id="rgprev" aria-label="Bulan sebelumnya">‹</button><b id="rgmt"></b><button type="button" id="rgnext" aria-label="Bulan berikutnya">›</button></div>
+   <div class="rgw" id="rgw"></div><div class="rgd" id="rgd"></div>
+  </div>
+ </div>
+ <div class="rga"><button type="button" id="rgcx">Batal</button><button type="button" class="pri" id="rgok">Terapkan</button></div>
+</div></div>
 <div id="cf" role="dialog" aria-modal="true" aria-labelledby="cft"><div class="bx">
   <h3 id="cft">Lunasi pesanan</h3><p id="cfm"></p>
   <label style="margin-top:14px">Dibayar lewat</label>
@@ -1458,20 +1487,85 @@ setInterval(dlTick,15000);dlTick();
 document.addEventListener('click',e=>{if(ocMenu&&!e.target.closest('.oc-more,.oc-menu'))closeMenu()});
 setInterval(()=>{if(!document.hidden&&!$('p2').hidden)estTick()},15000);
 // Kartu pemasukan: tanggal bisa dipilih (bawaan hari ini, WITA). Dihitung dari pesanan Lunas pada tanggal order tersebut.
-let sdTouched=false,pmMode='d',pmFilter='';
+let pmFilter='';
+// ===== Pemilih rentang tanggal Pemasukan (gaya Google Ads) =====
+// pmPre = preset aktif (lihat PRS). 'custom' memakai pmFrom/pmTo. Semua tanggal berupa 'YYYY-MM-DD' dalam WITA.
+// Rentang dihitung ulang tiap render, jadi "Hari ini" ikut berganti saat lewat tengah malam.
+const PRS=[['today','Hari ini'],['yest','Kemarin'],['week','Minggu ini (Min \u2013 hari ini)'],['l7','7 hari terakhir'],['lweek','Minggu lalu (Min \u2013 Sab)'],['l14','14 hari terakhir'],['month','Bulan ini'],['l30','30 hari terakhir'],['lmonth','Bulan lalu'],['all','Semua waktu'],['custom','Kustom']];
+let pmPre='today',pmFrom='',pmTo='',rgD=null,rgVm='';
+const dTd=()=>new Date(Date.now()+288e5).toISOString().slice(0,10);
+const dAdd=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dFmt=s=>s?s.slice(8,10)+' '+MONI[+s.slice(5,7)-1]+' '+s.slice(0,4):'';
+// Hasil: [dariTanggal, sampaiTanggal] (inklusif). ['',''] = semua waktu.
+function pmRange(){
+ const T=dTd(),dow=new Date(T+'T00:00:00Z').getUTCDay(),ms=T.slice(0,7)+'-01';
+ switch(pmPre){
+  case'today':return[T,T];
+  case'yest':{const y=dAdd(T,-1);return[y,y]}
+  case'week':return[dAdd(T,-dow),T];
+  case'l7':return[dAdd(T,-6),T];
+  case'lweek':return[dAdd(T,-dow-7),dAdd(T,-dow-1)];
+  case'l14':return[dAdd(T,-13),T];
+  case'month':return[ms,T];
+  case'l30':return[dAdd(T,-29),T];
+  case'lmonth':{const e=dAdd(ms,-1);return[e.slice(0,7)+'-01',e]}
+  case'all':return['',''];
+  default:return[pmFrom,pmTo||pmFrom];
+ }
+}
+function pmLbl(){
+ const [f,t]=pmRange(),n=(PRS.find(x=>x[0]===pmPre)||['',''])[1].replace(/ \(.*\)/,'');
+ if(pmPre==='all')return n;
+ return n+' \u00b7 '+(f===t?dFmt(f):dFmt(f)+' \u2013 '+dFmt(t));
+}
+// Kalender rentang: klik pertama = tanggal awal, klik kedua = tanggal akhir. Tanggal setelah hari ini dinonaktifkan.
+function rgDraw(){
+ const T=dTd(),d=rgD;
+ $('rgp').innerHTML=PRS.map(p=>'<button type="button" data-rp="'+p[0]+'" aria-pressed="'+(d.pre===p[0])+'">'+p[1]+'</button>').join('');
+ $('rgs').textContent=d.pre==='all'?'Semua':(dFmt(d.a)||'Mulai');$('rge').textContent=d.pre==='all'?'Semua':(dFmt(d.b)||(d.a?'Pilih akhir':'Selesai'));
+ $('rgs').classList.toggle('act',d.step!==1);$('rge').classList.toggle('act',d.step===1);
+ const y=+rgVm.slice(0,4),m=+rgVm.slice(5,7)-1,lead=new Date(Date.UTC(y,m,1)).getUTCDay(),n=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+ $('rgmt').textContent=MONI[m].toUpperCase()+' '+y;
+ $('rgw').innerHTML=['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>'<span>'+x+'</span>').join('');
+ let h='';for(let i=0;i<lead;i++)h+='<span></span>';
+ for(let k=1;k<=n;k++){const s=rgVm+'-'+String(k).padStart(2,'0'),b=d.b||d.a;
+  const c=(d.a&&s===d.a?' st':'')+(b&&s===b?' en':'')+(d.a&&b&&s>=d.a&&s<=b?' in':'');
+  h+='<button type="button" data-rd="'+s+'" class="'+c.trim()+'"'+(s>T?' disabled':'')+'>'+k+'</button>'}
+ $('rgd').innerHTML=h;
+ $('rgnext').disabled=rgVm>=T.slice(0,7);
+ $('rgok').disabled=d.pre!=='all'&&d.pre==='custom'&&!d.a;
+ $('rgp').querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.rp;
+  if(k==='custom'){d.pre='custom';rgDraw();return}
+  pmPre=k;$('rg').classList.remove('on');render();
+ });
+ $('rgd').querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{
+  const s=b.dataset.rd;d.pre='custom';
+  if(d.step!==1){d.a=s;d.b='';d.step=1}
+  else{if(s<d.a){d.b=d.a;d.a=s}else d.b=s;d.step=0}
+  rgDraw();
+ });
+}
+$('rgb').onclick=()=>{const [f,t]=pmRange();rgD={pre:pmPre,a:f,b:t,step:0};rgVm=(t||f||dTd()).slice(0,7);rgDraw();$('rg').classList.add('on')};
+$('rgprev').onclick=()=>{rgVm=dAdd(rgVm+'-01',-1).slice(0,7);rgDraw()};
+$('rgnext').onclick=()=>{const d=new Date(rgVm+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+1);rgVm=d.toISOString().slice(0,7);rgDraw()};
+$('rgcx').onclick=()=>$('rg').classList.remove('on');
+$('rg').onclick=e=>{if(e.target===$('rg'))$('rg').classList.remove('on')};
+$('rgok').onclick=()=>{
+ if(rgD.pre==='custom'){pmPre='custom';pmFrom=rgD.a;pmTo=rgD.b||rgD.a}else pmPre=rgD.pre;
+ $('rg').classList.remove('on');render();
+};
 function renderPm(sel,td,inP){
  const s={Tunai:[0,0],QRIS:[0,0],Transfer:[0,0],Lainnya:[0,0]};
  orders.forEach(o=>{if(o.paid&&inP(o)){const p=pparts(o);Object.keys(p).forEach(k=>{s[k][0]++;s[k][1]+=p[k]})}});
  let n=orders.filter(o=>o.paid&&inP(o)).length,t=0,un=0,ut=0;
  orders.forEach(o=>{if(!o.paid){un++;ut+=o.total}});
  $('pmb').innerHTML=Object.keys(s).filter(k=>k!=='Lainnya'||s[k][0]>0).map(k=>{t+=s[k][1];return '<button type="button" class="pmr '+PMN[k][0]+'" data-pm="'+k+'" aria-pressed="'+(pmFilter===k)+'"><span><b>'+PMN[k][1]+'</b><small>'+s[k][0]+' order</small></span><b>'+rp(s[k][1])+'</b></button>'}).join('')+'<button type="button" class="pmr bl" data-pm="Belum" aria-pressed="'+(pmFilter==='Belum')+'"><span><b>Belum dibayar</b><small>'+un+' order</small></span><b>'+rp(ut)+'</b></button><div class="pmtot"><span>Total ('+n+' order)</span><span>'+rp(t)+'</span></div>';
- $('pmt').textContent='Rincian pembayaran \u00b7 '+(pmMode==='a'?'semua waktu':pmMode==='m'?'bulan ini':sel===td?'hari ini':sel.slice(8,10)+' '+MONI[+sel.slice(5,7)-1]+' '+sel.slice(0,4));
- document.querySelectorAll('#pmw [data-pd]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pd===pmMode)));
+ $('pmt').textContent='Rincian pembayaran \u00b7 '+pmLbl();$('rgl').textContent=pmLbl();
 }
 $('pmw').onclick=e=>{
- const m=e.target.closest('[data-pm]'),d=e.target.closest('[data-pd]');
+ const m=e.target.closest('[data-pm]');
  if(m)pmFilter=pmFilter===m.dataset.pm?'':m.dataset.pm;
- else if(d)pmMode=d.dataset.pd;
  else return;
  render();
 };
@@ -1509,10 +1603,9 @@ function render(){
  const cta=cnEdit&&$('tb').querySelector('[data-cnx]');
  if(cta){cnEdit.v=cta.value;cnFocus=document.activeElement===cta;cnSel=[cta.selectionStart,cta.selectionEnd]}
  const nw=new Date(Date.now()+288e5).toISOString(),td=nw.slice(0,10),mo=nw.slice(0,7);
- if(!sdTouched||!$('sd').value)$('sd').value=td;
- const sel=$('sd').value||td;
- $('sdr').hidden=sel===td;
- const inP=o=>{const d=new Date(paidT(o)+288e5).toISOString();return pmMode==='a'?true:pmMode==='m'?d.slice(0,7)===mo:d.slice(0,10)===sel};
+ const [pf,pt]=pmRange(),sel=pf+'~'+pt;
+ // inP: apakah tanggal lunas (WITA) pesanan berada dalam rentang yang dipilih
+ const inP=o=>{const d=new Date(paidT(o)+288e5).toISOString().slice(0,10);return (!pf||d>=pf)&&(!pt||d<=pt)};
  const sq=($('sq').value||'').trim().toLowerCase(),sd=sq.replace(/\D/g,'').replace(/^(0|62)/,'');
  const srOk=o=>{if(!sq)return true;if([o.no,o.name,o.loc,o.note,o.cn,o.prop,o.room].some(v=>String(v||'').toLowerCase().includes(sq)))return true;const pd=String(o.phone||'').replace(/\D/g,'').replace(/^(0|62)/,'');return sd.length>=3&&pd.includes(sd)};
  const pmOk=o=>srOk(o)&&vwOk(o)&&(!pmFilter||(pmFilter==='Belum'?!o.paid:(o.paid&&inP(o)&&pparts(o)[pmFilter]>0)));
@@ -1520,7 +1613,7 @@ function render(){
  renderPm(sel,td,inP);
  const ids=orders.map((o,i)=>i).filter(i=>pmOk(orders[i])).sort((a,b)=>vwCmp(orders[a],orders[b]));
  curIds=ids.map(i=>orders[i].t);
- {const sig=[sq,view,pmFilter,pmMode,sel].join('|');if(sig!==pgSig){pgSig=sig;pgn=1}}
+ {const sig=[sq,view,pmFilter,sel].join('|');if(sig!==pgSig){pgSig=sig;pgn=1}}
  const pages=Math.max(1,Math.ceil(ids.length/PG));if(pgn>pages)pgn=pages;
  $('tb').innerHTML=orders.length?ids.slice((pgn-1)*PG,pgn*PG).map(i=>ocCard(orders[i],i,seqOf(orders[i]),orders.length)).join(''):'<div class="empty">Belum ada order. Buat order pertama di tab Kasir.</div>';
  pgUi(ids.length,pages);
@@ -1559,8 +1652,6 @@ function render(){
 }
 $('svb').onclick=()=>{const p=$('svp');p.hidden=!p.hidden;$('svb').setAttribute('aria-expanded',String(!p.hidden))};
 $('sq').oninput=render;$('sqc').onclick=()=>{$('sq').value='';render();$('sq').focus()};
-$('sd').onchange=()=>{sdTouched=!!$('sd').value;render()};
-$('sdr').onclick=()=>{sdTouched=false;render()};
 $('xl').onclick=()=>{
  if(!isOwner())return;
  if(!orders.length){toast('Belum ada data untuk diekspor');return}
@@ -1653,7 +1744,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-023533';
+const BUILD='20261207-024748';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
