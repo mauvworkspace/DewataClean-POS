@@ -202,6 +202,9 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .cards{display:flex;flex-direction:column;gap:18px;padding-top:12px}
 .oc{position:relative;background:var(--card);border:1px solid var(--line);border-left:6px solid #e3a62b;border-radius:16px;padding:12px 14px;box-shadow:0 6px 18px #3b2f6322}
 .oc.rd{border-left-color:#1B7F4B}
+/* Partner (The Peak Villas): kartu berlatar ungu muda #ECE6F7 agar beda dari pesanan biasa */
+.oc.pt{background:#ECE6F7;border-color:#d3c8ec}
+.pk button.ptk{background:#ECE6F7;border-color:#c9bde8}
 .oc.rp.soon{border-left-color:#e8590c}
 .oc.rp.late{border-left-color:#c0392b}
 .sn{display:inline-block;box-sizing:border-box;min-width:26px;padding:2px 8px;border-radius:99px;background:var(--pri);color:#fff;font-size:12px;font-weight:800;text-align:center}
@@ -227,7 +230,7 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .oc-chip.red{background:#c0392b;color:#fff;animation:ewarn 1s ease-in-out infinite}
 .oc-chip.ok{background:#d9efe3;color:#14623a}
 /* Label khusus pesanan Partner (warna teal, beda dari status hijau/oranye/merah) */
-.oc-chip.pt{background:#cffafe;color:#0e5a72;border:1px solid #67c8de}
+.oc-chip.pt{background:#fff;color:#4b3b7e;border:1px solid #c9bde8}
 .oc-loc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;font-size:13px;color:var(--ink)}
 .oc-loc a{font-size:12px;font-weight:700;text-decoration:none;color:var(--pri);border:1px solid var(--pri);border-radius:99px;padding:2px 9px}
 .oc-loc a.ll{border:0;padding:0;font-size:13px;font-weight:600;color:var(--pri);border-radius:0;text-decoration:underline;text-underline-offset:3px}
@@ -699,7 +702,7 @@ const ocCard=(o,i,n,tot)=>{
  const est=P.pt&&!PT_AUTO?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`;
  const ls=locSplit(o.loc),hm=mapOk(o),loc=(o.loc||hm||wa)?`<div class="oc-loc">${o.loc?'<span>\u{1F4CD} '+(hm?esc(o.loc):'<a class="ll" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ls.addr+' Bali')+'" target="_blank" rel="noopener">'+esc(ls.addr)+'</a>'+(ls.rest?', '+esc(ls.rest):''))+'</span>':''}${hm?`<a href="${esc(o.map)}" target="_blank" rel="noopener">\u{1F5FA}️ Maps</a>`:''}${wa?`<a class="wa" href="${wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="#25D366" d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2zm5.8 14.1c-.25.7-1.43 1.3-1.98 1.35-.5.05-1.13.07-1.8-.12-.42-.13-.95-.31-1.64-.6-2.9-1.25-4.8-4.17-4.94-4.37-.14-.2-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.3.58-.37.78-.37h.56c.18 0 .42-.07.65.5l.9 2.2c.07.15.1.3.02.48-.08.17-.12.28-.25.43l-.37.43c-.12.13-.25.27-.1.53.15.25.65 1.07 1.4 1.73.96.86 1.78 1.13 2.03 1.25.25.13.4.1.55-.07.15-.18.64-.75.8-1 .17-.27.34-.22.57-.13l1.82.86c.25.12.4.18.47.28.06.1.06.6-.19 1.3z"/></svg>Whatsapp</a>`:''}</div>`:'';
  const menu=isOwner()?`<button type="button" class="oc-more" data-mo="${i}" aria-label="Menu owner" aria-haspopup="true">⋯</button>${ocMenu===o.t?`<div class="oc-menu" role="menu"><button type="button" data-oe="${i}">✏️ Edit pesanan</button>${o.dn?`<button type="button" data-ou="${i}">↩️ Batalkan selesai</button>`:''}<button type="button" class="dg" data-od="${i}">\u{1F5D1}️ Hapus nota</button></div>`:''}`:'';
- return `<article class="oc ${o.dn?'rd':'rp'}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b>${P.pt?'<span class="oc-chip pt">\u{1F3E2} Partner</span>':''}<span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span>${wa?`<a class="oc-ph" href="${wa}" target="_blank" rel="noopener">\u{1F4DE} ${esc(o.phone)}</a>`:`<span class="oc-ph">\u{1F4DE} ${esc(o.phone)}</span>`}`:''}</div>${w?`<b class="oc-total">${rp(o.total)}</b>`:`<span class="oc-total pre"><b>${rp(P.p)} / ${P.u}</b><small>harga paket, belum final</small><small class="wj">wajib isi timbangan</small></span>`}</div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${reqOf(o)?'<span class="oc-chip pend">\u23F3 Menunggu izin owner</span>':''}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(payLbl(o))+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb'+(isOwner()?'':' ch')+'" '+(isOwner()?'':'role="button" tabindex="0" data-lc="'+i+'" ')+'title="Lunas'+(o.pay?' · '+esc(payLbl(o)):'')+(isOwner()?'':' · ketuk untuk minta ubah')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w&&!needPay(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
+ return `<article class="oc ${o.dn?'rd':'rp'}${P.pt?' pt':''}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b>${P.pt?'<span class="oc-chip pt">\u{1F3E2} Partner</span>':''}<span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span>${wa?`<a class="oc-ph" href="${wa}" target="_blank" rel="noopener">\u{1F4DE} ${esc(o.phone)}</a>`:`<span class="oc-ph">\u{1F4DE} ${esc(o.phone)}</span>`}`:''}</div>${w?`<b class="oc-total">${rp(o.total)}</b>`:`<span class="oc-total pre"><b>${rp(P.p)} / ${P.u}</b><small>harga paket, belum final</small><small class="wj">wajib isi timbangan</small></span>`}</div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${reqOf(o)?'<span class="oc-chip pend">\u23F3 Menunggu izin owner</span>':''}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(payLbl(o))+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb'+(isOwner()?'':' ch')+'" '+(isOwner()?'':'role="button" tabindex="0" data-lc="'+i+'" ')+'title="Lunas'+(o.pay?' · '+esc(payLbl(o)):'')+(isOwner()?'':' · ketuk untuk minta ubah')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w&&!needPay(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
 };
 const clean=o=>({bags:o.bags||0,sp:o.sp||null,cn:o.cn||'',pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
@@ -899,7 +902,7 @@ function aiRender(){
  if(!m.length)aiFinish();else aiAsk(m);
 }
 function drawPk(){
- const bt=([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' '+v.u:''}</span></button>`;
+ const bt=([k,v])=>`<button type="button" class="${v.pt?'ptk':''}" data-k="${k}" aria-pressed="${k===cur}"><b>${v.n}</b><span>${rp(v.p)} / ${v.u}${v.m>1?', min '+v.m+' '+v.u:''}</span></button>`;
  const en=Object.entries(PK);
  const hd=t=>'<div class="ph">'+t+'</div>';
  $('pk').innerHTML=en.filter(e=>!e[1].pt&&!e[1].st).map(bt).join('')+hd('Satuan')+en.filter(e=>e[1].st).map(bt).join('')+hd('Partner')+en.filter(e=>e[1].pt).map(bt).join('');
@@ -993,7 +996,8 @@ $('save').onclick=async()=>{
  const pt=!!PK[cur].pt,pp=$('pp').value,PP=PROPS[pp]||{};
  // Partner: yang dicatat saat order dibuat hanya JUMLAH KANTONG. Berat (CLEAN/TREATMENT) diisi nanti di menu Timbang.
  const room='',cl=0,tr=0,bags=pt?Math.round(+$('bg').value||0):0;
- const qty=pt?0:+$('qty').value,price=PK[cur].p;
+ // qty partner = berat sementara (minimum paket) sampai ditimbang; server menolak baris dengan berat 0
+ const qty=pt?PK[cur].m:+$('qty').value,price=PK[cur].p;
  const name=$('nm').value.trim()||(pt?pp+' ('+PP.pic+')':'');
  if(!name){toast('Isi nama pelanggan dulu');$('nm').focus();return}
  if(!pt&&$('ph').value.replace(/\D/g,'').length<8){toast('Isi nomor WhatsApp dulu');$('ph').focus();return}
@@ -1744,7 +1748,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-070510';
+const BUILD='20261207-071639';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
