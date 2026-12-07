@@ -449,7 +449,7 @@ body.locked #dsb{display:none}
       <!-- Partner (The Peak Villas): TOTAL BERAT wajib (dibulatkan ke kg utuh, jadi dasar harga). Rincian kantong CLEAN/TREATMENT hanya opsional/catatan. -->
       <div id="ewpt" hidden>
         <label for="ewtt">Total berat (kg) <span style="color:#c0392b">wajib</span></label>
-        <input id="ewtt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="mis. 14,3 ditagih 15 kg">
+        <input id="ewtt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="mis. 14,1 ditagih 14,5 kg">
         <div class="g2" style="margin-top:8px">
           <div><label for="ewcl">Kantong CLEAN (kg, opsional)</label><input id="ewcl" type="number" min="0" step="0.1" inputmode="decimal"></div>
           <div><label for="ewtr">Kantong TREATMENT (kg, opsional)</label><input id="ewtr" type="number" min="0" step="0.1" inputmode="decimal"></div>
@@ -629,7 +629,7 @@ const rpE=n=>'Rp '+Math.round(n).toLocaleString('en-US');
 const uE=o=>PK[o.pk].u==='pasang'?(o.qty>1?'pairs':'pair'):PK[o.pk].u==='pcs'?(o.qty>1?'pcs':'pc'):'kg';
 const payE={Tunai:'Cash',QRIS:'QRIS',Transfer:'Bank transfer'};
 // Tagihan: sampai minimum paket dihitung minimum; di atas minimum dibulatkan ke atas ke kg penuh (5,1 kg jadi 6 kg)
-const bq=(pk,q)=>{const m=PK[pk].m;q=Math.round(q*100)/100;if(PK[pk].pt)return q<=m?m:Math.max(1,Math.ceil(q-1e-9)); // partner: berat asli dibulatkan KE ATAS ke kg utuh (14,1 -> 15; 14,0 tetap 14)
+const bq=(pk,q)=>{const m=PK[pk].m;q=Math.round(q*100)/100;if(PK[pk].pt)return q<=m?m:Math.ceil(q*2-1e-9)/2; // partner: berat asli dibulatkan KE ATAS per 0,5 kg (14,1 -> 14,5; 14,6 -> 15; 14,5 tetap). Harga tetap per kg, jadi +0,5 kg = +Rp10.000
  if(PK[pk].ex)return q;return q<=m?m:Math.ceil(q-1e-9)};
 // Biaya antar (hanya paket dengan dl): gratis sampai 1 km, di atasnya Rp10.000 per km (dibulatkan ke atas ke km penuh)
 const FREE_KM=1,PER_KM=10000;
@@ -1217,7 +1217,7 @@ $('rpwa').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent($('
 const live=o=>orders.find(x=>x.t===o.t)||o;
 const ewOrder=()=>last&&(orders.find(x=>x.t===last.t)||last);
 const fmtQ=n=>String(Math.round(n*100)/100).replace('.',',');
-// Partner: simpan BERAT ASLI (37,92); tagihan memakai bq() yang membulatkan KE ATAS ke kg utuh (38). Kantong CLEAN/TREATMENT tidak menentukan harga.
+// Partner: simpan BERAT ASLI (37,92); tagihan memakai bq() yang membulatkan KE ATAS per 0,5 kg (14,1 -> 14,5). Kantong CLEAN/TREATMENT tidak menentukan harga.
 const ewQ=o=>PK[o.pk].pt?Math.round((+$('ewtt').value||0)*100)/100:Math.round((+$('ewq').value||0)*100)/100;
 // Diskon di Edit Timbangan: nominal Rp, atau persen dari tagihan (berat x harga + biaya antar). Disimpan sebagai nominal Rp.
 function ewDs(o,q){
@@ -1234,7 +1234,7 @@ function ewCalc(){
   'Total baru: '+(q>0?rp(nt)+' ('+fmtQ(bq(o.pk,q))+' '+P.u+(q<=P.m?', minimum':bq(o.pk,q)!==q?', dibulatkan ke atas':'')+')':'-')+
   (q>0&&d?'\nSelisih: '+(d>0?'+':'-')+rp(Math.abs(d)):'');
  let w='';
- if(P.pt&&q>0&&bq(o.pk,q)!==q)w+='Berat asli '+fmtQ(q)+' kg dibulatkan ke atas menjadi '+bq(o.pk,q)+' kg (ditagih '+bq(o.pk,q)+' kg x '+rp(o.price)+').\n';
+ if(P.pt&&q>0&&bq(o.pk,q)!==q)w+='Berat asli '+fmtQ(q)+' kg dibulatkan ke atas per 0,5 kg menjadi '+fmtQ(bq(o.pk,q))+' kg (ditagih '+fmtQ(bq(o.pk,q))+' kg x '+rp(o.price)+').\n';
  if(!P.pt&&q>0&&bq(o.pk,q)!==q&&q>P.m)w+='Dibulatkan ke atas: '+fmtQ(q)+' '+P.u+' ditagih '+fmtQ(bq(o.pk,q))+' '+P.u+'.\n';
  if(q>0&&q<P.m)w+='Di bawah minimum order ('+fmtQ(P.m)+' '+P.u+'). Total tetap dihitung minimum '+fmtQ(P.m)+' '+P.u+'.\n';
  if(q>0&&d&&o.paid)w+='Order ini sudah Lunas. Selisih '+rp(Math.abs(d))+(d>0?' perlu ditagih ke pelanggan.':' perlu dikembalikan ke pelanggan.');
@@ -1368,7 +1368,7 @@ function oeUi(){
  const P=PK[oq('pk').value];
  document.querySelectorAll('#oef [data-vp]').forEach(e=>e.hidden=!P.pt);
  document.querySelectorAll('#oef [data-dl]').forEach(e=>e.hidden=!P.dl);
- $('oe_qul').textContent=P.pt?'Berat asli (kg, ditagih dibulatkan ke atas)':'Jumlah ('+P.u+')';
+ $('oe_qul').textContent=P.pt?'Berat asli (kg, ditagih dibulatkan ke atas per 0,5)':'Jumlah ('+P.u+')';
 }
 function openOe(o){
  if(!isOwner())return;
@@ -1891,7 +1891,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-214009';
+const BUILD='20261207-214738';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
