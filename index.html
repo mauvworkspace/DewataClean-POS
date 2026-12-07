@@ -513,6 +513,28 @@ body.locked #dsb{display:none}
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s)"></script>
 <script>
+/* ===================== PETA KODE (untuk digabung ke aplikasi lain) =====================
+ * POS Dewata Clean Laundry: satu file HTML (HTML + CSS + JS), tanpa framework, jalan di GitHub Pages.
+ * Backend: Google Apps Script (Code.gs) lewat fetch POST JSON; Google Sheet = sumber data utama.
+ *
+ * DATA          : array global `orders` (disimpan di localStorage 'dcl-orders'). Kunci order = `t`
+ *                 (epoch ms). Flag lokal: s=1 sudah sinkron; wq/wdn/wcn = antrean offline
+ *                 (timbang ulang / ditandai selesai / catatan). Login di sessionStorage 'dcl-cred'.
+ * PAKET         : konstanta PK (harga, durasi, satuan, partner `pt`). wOk(o)=sudah ditimbang.
+ *                 Harga final baru valid setelah ditimbang (weigh-first).
+ * SINKRON       : sync() urutan: upsert yang belum sinkron -> deliver -> reweigh -> setnote -> list.
+ *                 Auto-sync tiap ~8 detik di tab Pesanan. Objek order diganti tiap sync, jadi
+ *                 callback popup harus memakai live(o) untuk mengambil objek terbaru.
+ * ROLE          : isOwner() true bagi owner. Kasir meminta izin untuk ubah timbangan/pembayaran
+ *                 (rqOpen/rqPay -> owner menyetujui di rvDraw). Selesai wajib Lunas (needPay).
+ * WAKTU         : tampilan selalu WITA (UTC+8). Perangkat bisa WIB, konversi lewat zoff()/getT().
+ * BAGIAN UTAMA  : Kasir (form + nota JPEG), Pesanan (kartu ocCard + halaman 15/hal + filter),
+ *                 Pemasukan (renderPm, pembayaran campuran pparts), Log (khusus owner),
+ *                 Asisten AI (owner), peringatan deadline (dlTick, judul/ikon tab berkedip),
+ *                 ekspor Excel (khusus owner), auto-reload versi (const BUILD).
+ * CATATAN UNTUK PENGEMBANG: setiap fungsi/perubahan baru wajib diberi komentar jelas
+ *                 (apa, kenapa, kapan dipakai) supaya mudah digabung. Komentar berbahasa Indonesia.
+ * ====================================================================================== */
 const PK={
  e2:{n:'Hyper Express 2-Hour',h:2,p:60000,m:2,u:'kg',s:'Selesai 2 jam',e:'2 hours'},
  e3:{n:'Ultra Express 3-Hour',h:3,p:50000,m:2.2,u:'kg',s:'Selesai 3 jam',e:'3 hours'},
@@ -1397,14 +1419,28 @@ function rqNotify(){
 }
 
 // ===== Peringatan deadline melayang: pesanan terlambat atau kurang dari 1 jam lagi =====
+// Tab browser: titik merah/oranye berkedip + hitungan di judul saat ada pesanan terlambat atau <1 jam dari deadline
+const TT0=document.title,TICO=document.querySelector('link[rel=icon]'),ICO0=TICO?TICO.href:'';
+let tbA=null,tbI=null,tbOn=false,tbD=null;
+const tbDot=c=>{const k=document.createElement('canvas');k.width=k.height=64;const x=k.getContext('2d');x.fillStyle=c;x.beginPath();x.arc(32,32,27,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=5;x.stroke();return k.toDataURL('image/png')};
+function tbBlink(){
+ if(!tbA)return;tbOn=!tbOn;if(!tbD)tbD=[tbDot('#e8590c'),tbDot('#d62828')];
+ document.title=(tbOn?'\u{1F534} ':'\u{1F7E0} ')+(tbA.late?tbA.late+' terlambat':tbA.soon+' hampir selesai')+' \u00b7 '+TT0;
+ if(TICO){TICO.type='image/png';TICO.href=tbD[tbOn?1:0]}
+}
+function tbSet(late,soon){
+ if(!late&&!soon){tbA=null;if(tbI){clearInterval(tbI);tbI=null;document.title=TT0;if(TICO)TICO.href=ICO0}return}
+ tbA={late,soon};if(!tbI){tbI=setInterval(tbBlink,700);tbBlink()}
+}
 let dlOpen=false;
 function dlTick(){
  const a=$('dla');if(!a)return;
  const n=Date.now(),L=[];
  if(cred)orders.forEach(o=>{if(o.dn||!PK[o.pk]||(PK[o.pk].pt&&!PT_AUTO))return;const d=readyAt(o)-n;if(d<=36e5)L.push({o,d})});
  L.sort((x,y)=>x.d-y.d);
- if(!L.length){a.hidden=true;dlOpen=false;return}
+ if(!L.length){a.hidden=true;dlOpen=false;tbSet(0,0);return}
  const late=L.filter(x=>x.d<0).length,soon=L.length-late;
+ tbSet(late,soon);
  a.hidden=false;a.classList.toggle('late',late>0);
  $('dlb').textContent='\u26A0\uFE0F '+(late?late+' terlambat':'')+(late&&soon?' \u00b7 ':'')+(soon?soon+' hampir selesai':'')+(dlOpen?' \u25B4':' \u25BE');
  $('dll').hidden=!dlOpen;
@@ -1418,7 +1454,7 @@ function dlTick(){
  });
 }
 $('dlb').onclick=()=>{dlOpen=!dlOpen;dlTick()};
-setInterval(()=>{if(!document.hidden)dlTick()},15000);
+setInterval(dlTick,15000);dlTick();
 document.addEventListener('click',e=>{if(ocMenu&&!e.target.closest('.oc-more,.oc-menu'))closeMenu()});
 setInterval(()=>{if(!document.hidden&&!$('p2').hidden)estTick()},15000);
 // Kartu pemasukan: tanggal bisa dipilih (bawaan hari ini, WITA). Dihitung dari pesanan Lunas pada tanggal order tersebut.
@@ -1617,7 +1653,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-022928';
+const BUILD='20261207-023533';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
