@@ -1467,6 +1467,7 @@ function pgUi(total,pages){
  e.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{pgn=+b.dataset.pg;render();$('sq').scrollIntoView({block:'start',behavior:'smooth'})});
 }
 function render(){
+ $('xl').style.display=isOwner()?'':'none';
  const seqMap=new Map(orders.slice().sort((a,b)=>a.t-b.t).map((x,k)=>[x.t,k+1]));
  const seqOf=o=>seqMap.get(o.t)||0;
  const cta=cnEdit&&$('tb').querySelector('[data-cnx]');
@@ -1525,6 +1526,7 @@ $('sq').oninput=render;$('sqc').onclick=()=>{$('sq').value='';render();$('sq').f
 $('sd').onchange=()=>{sdTouched=!!$('sd').value;render()};
 $('sdr').onclick=()=>{sdTouched=false;render()};
 $('xl').onclick=()=>{
+ if(!isOwner())return;
  if(!orders.length){toast('Belum ada data untuk diekspor');return}
  if(!window.XLSX){toast('Pustaka Excel belum termuat, coba lagi');return}
  const X=XLSX,A=X.utils.encode_cell,list=orders.slice().sort((a,b)=>a.t-b.t),MT=['Tunai','QRIS','Transfer'];
@@ -1615,7 +1617,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-022630';
+const BUILD='20261207-022928';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
