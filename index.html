@@ -195,7 +195,10 @@ canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;di
 .xpc .xh{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
 .xpc .xh button{border:0;background:#f3e3e3;color:#a33;border-radius:99px;width:28px;height:28px;font:700 16px/1 inherit;cursor:pointer}
 .xpc .g2{align-items:end}.xpc .xn{font-size:13px;color:var(--mute);margin-top:4px}
-.xpadd{width:100%;margin:6px 0 2px;padding:11px;border:1.5px dashed var(--pri);background:transparent;color:var(--pri);border-radius:12px;font:700 15px inherit;cursor:pointer}
+.xpadd{width:100%;margin:6px 0 2px;padding:12px;border:2px dashed var(--pri);background:transparent;color:#4a3a86;border-radius:12px;font:800 16px inherit;cursor:pointer;animation:xpblink 2.2s ease-in-out infinite}
+/* Kedip lembut: hanya naik-turun transparansi/latar tipis supaya tombol terlihat tanpa mengganggu */
+@keyframes xpblink{0%,100%{opacity:1;background:transparent}50%{opacity:.55;background:#efe9fb}}
+@media (prefers-reduced-motion:reduce){.xpadd{animation:none}}
 .rcm{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .rcm button{flex:1;min-width:120px;padding:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px inherit;cursor:pointer}
 .rcm button[aria-pressed=true]{border-color:var(--pri);background:var(--pale)}
@@ -392,7 +395,7 @@ body.locked #dsb{display:none}
       <div><label for="pr">Harga satuan (Rp)</label><input id="pr" type="number" readonly tabindex="-1" aria-readonly="true" title="Harga mengikuti paket"></div>
     </div>
     <!-- PAKET TAMBAHAN: pelanggan yang memesan >1 paket. Tiap paket jadi nota sendiri (timbang, bayar, selesai terpisah), data pelanggan sama. -->
-    <div id="xpw"><div id="xpl"></div><button type="button" class="xpadd" id="xpadd">\uff0b Tambah paket</button></div>
+    <div id="xpw"><div id="xpl"></div><button type="button" class="xpadd" id="xpadd">＋ Tambah paket</button></div>
     <label for="nt">Catatan (opsional)</label>
     <input id="nt" maxlength="40" placeholder="Contoh: pisahkan baju putih">
     <label for="src" id="srl">Asal pelanggan (wajib)</label>
@@ -1835,7 +1838,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-125644';
+const BUILD='20261207-130104';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
