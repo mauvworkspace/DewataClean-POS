@@ -340,6 +340,8 @@ body.locked #dsb{display:none}
 .rvi b{color:var(--ink)}
 .rvi .nt{color:var(--mute);font-style:italic;margin-top:4px}
 .oc-chip.es{border:1.5px dashed var(--pri);background:#fff;color:#4b3b7e;cursor:pointer;font-family:inherit}
+.oc-chip.rep{background:#fff3d6;color:#8a5a00;border:1px solid #f0d594}
+.oc-chip.pk2{background:#e8f1fb;color:#1d4e89}
 .oc-chip.pend{background:#ede4ff;color:#5b21b6}
 @media(prefers-reduced-motion:reduce){#rqb{animation:none}}
 </style>
@@ -380,6 +382,7 @@ body.locked #dsb{display:none}
     <input id="nm" maxlength="40" autocomplete="off">
     <label for="ph" id="phl">Nomor WhatsApp (wajib)</label>
     <input id="ph" inputmode="tel" maxlength="20">
+    <div class="hint" id="phh" hidden></div>
     <label>Paket</label>
     <div class="pk" id="pk"></div>
     <div id="ptw" hidden>
@@ -597,6 +600,8 @@ body.locked #dsb{display:none}
  * MULTI-PAKET   : array `xp` (paket tambahan) + tombol 'Tambah paket' (xpDraw). Saat simpan, tiap paket jadi 1 order/nota
  *                 sendiri (no. nota berurutan, t = now+i). Biaya antar hanya di paket pertama yang butuh antar. AI (aiparse)
  *                 mengembalikan `items`; aiApply mengisi paket utama + xp. Partner tidak bisa digabung.
+ * PELANGGAN LAMA: phKey() menyeragamkan nomor WA; custBuild() menghitung order ke-N (nota <=2 jam = satu transaksi) dan
+ *                 chip 'Pelanggan lama' / 'Paket i/k' di kartu; phHint() menampilkan petunjuk di form Kasir. Partner dikecualikan.
  * PARTNER VP    : qty = TOTAL BERAT dibulatkan ke kg (vpQty di Code.gs, Math.round di klien); CLEAN/TREATMENT hanya rincian.
  * CATATAN UNTUK PENGEMBANG: setiap fungsi/perubahan baru wajib diberi komentar jelas
  *                 (apa, kenapa, kapan dipakai) supaya mudah digabung. Komentar berbahasa Indonesia.
@@ -740,13 +745,50 @@ const ocDetail=(o,i)=>{
  const ed=cnEdit&&cnEdit.t===o.t,wa=waHref(o.phone),has=!!(o.note||o.cn);
  return `<details class="oc-d" data-t="${o.t}" data-g="${o.dn?1:0}"${ed||(ocOpen.has(o.t)?ocOpen.get(o.t):!o.dn)?' open':''}><summary>Detail &amp; catatan${has?'<i class="oc-dot"></i>':''}</summary><div class="oc-db">${o.note?'<div class="cno">Catatan order: '+esc(o.note)+'</div>':''}${ed?`<textarea class="cnx" data-cnx rows="3" maxlength="500" placeholder="Contoh: jas pelanggan ketinggalan, sudah dihubungi"></textarea><div class="cna"><button type="button" class="pri" data-cns="${i}">Simpan catatan</button><button type="button" data-cnc>Batal</button></div>`:`<div class="cnt${o.cn?'':' e'}">${o.cn?esc(o.cn):'Belum ada catatan tambahan'}</div><div class="cna"><button type="button" data-cn="${i}">${o.cn?'Ubah catatan':'Tambah catatan'}</button></div>`}</div></details>`;
 };
+// ===== PELANGGAN LAMA (repeat customer) =====
+// Petunjuk di form Kasir: saat nomor WhatsApp diketik dan cocok dengan nota lama, tampilkan nama, jumlah order, dan tombol 'Pakai data lama'.
+function phHint(){
+ const e=$('phh'),k=phKey($('ph').value);
+ if(!k||PK[cur].pt){e.hidden=true;e.innerHTML='';return}
+ const m=orders.filter(o=>phKey(o.phone)===k&&!(PK[o.pk]&&PK[o.pk].pt)).sort((a,b)=>b.t-a.t);
+ if(!m.length){e.hidden=true;e.innerHTML='';return}
+ const L=m[0];
+ custBuild();const n=Math.max.apply(null,m.map(o=>custMap.get(o.t)?custMap.get(o.t).n:1));
+ e.hidden=false;
+ e.innerHTML='\u{1F501} <b>Pelanggan lama</b>: '+esc(L.name)+', sudah '+n+'x order. Terakhir di '+esc(L.loc||'-')+'. <button type="button" id="phu" class="oc-chip es">Pakai data lama</button>';
+ $('phu').onclick=()=>{
+  if(!$('nm').value.trim())$('nm').value=L.name;
+  if(L.loc&&!$('lc').value.trim())$('lc').value=L.loc;
+  if(L.map&&!$('mp').value.trim())$('mp').value=L.map;
+  if(L.src&&L.src!=='Partner'&&!$('src').value)$('src').value=L.src;
+  calc();toast('Data pelanggan lama diisi');
+ };
+}
+$('ph').addEventListener('input',()=>{custBuild();phHint()});
+// phKey: menyeragamkan nomor WhatsApp supaya format berbeda dianggap sama
+// ('0818803232', '+62818803232', '62 818-803-232' -> '62818803232'). Awalan 0 dianggap nomor Indonesia (62).
+const phKey=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='62'+d.slice(1);return d.length>=8?d:''};
+const TXN_GAP=2*36e5; // nota dari nomor sama dalam 2 jam dianggap SATU transaksi (pesan beberapa paket sekaligus)
+// custInfo: untuk tiap order -> {n: urutan transaksi pelanggan (1,2,3..), k: jumlah nota dalam transaksi ini, i: nota ke-berapa di transaksi ini}
+let custMap=new Map();
+function custBuild(){
+ custMap=new Map();const by=new Map();
+ orders.forEach(o=>{const k=phKey(o.phone);if(!k||(PK[o.pk]&&PK[o.pk].pt))return;if(!by.has(k))by.set(k,[]);by.get(k).push(o)});
+ by.forEach(list=>{
+  list.sort((a,b)=>a.t-b.t);const tx=[];
+  list.forEach(o=>{const L=tx[tx.length-1];if(L&&o.t-L[L.length-1].t<=TXN_GAP)L.push(o);else tx.push([o])});
+  tx.forEach((g,ti)=>g.forEach((o,gi)=>custMap.set(o.t,{n:ti+1,k:g.length,i:gi+1})));
+ });
+}
+const custChips=o=>{const c=custMap.get(o.t);if(!c)return '';
+ return (c.n>=2?'<span class="oc-chip rep" title="Nomor WhatsApp ini pernah memesan sebelumnya">\u{1F501} Pelanggan lama \u00b7 order ke-'+c.n+'</span>':'')+(c.k>1?'<span class="oc-chip pk2" title="Dipesan sekaligus dalam satu transaksi">\u{1F4E6} Paket '+c.i+'/'+c.k+'</span>':'')};
 const ocCard=(o,i,n,tot)=>{
  const P=PK[o.pk],w=wOk(o),wa=waHref(o.phone);
  const sub=P.n+' · '+(P.pt?esc((o.prop||'')+(o.room?' '+o.room:''))+(o.bags?' · '+o.bags+' kantong':'')+' · ':'')+(w?o.qty+' '+P.u:'belum ditimbang')+(o.km>0?' · '+o.km+' km':'')+(o.ds>0?' · diskon '+rp(o.ds):'');
  const est=!hasEst(o)?'':`<span class="est" data-t="${readyAt(o)}" data-p="${o.dn?1:0}" data-b="Selesai: ${fdS(readyAt(o))}">Selesai: ${fdS(readyAt(o))}</span>`;
  const ls=locSplit(o.loc),hm=mapOk(o),loc=(o.loc||hm||wa)?`<div class="oc-loc">${o.loc?'<span>\u{1F4CD} '+(hm?esc(o.loc):'<a class="ll" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ls.addr+' Bali')+'" target="_blank" rel="noopener">'+esc(ls.addr)+'</a>'+(ls.rest?', '+esc(ls.rest):''))+'</span>':''}${hm?`<a href="${esc(o.map)}" target="_blank" rel="noopener">\u{1F5FA}️ Maps</a>`:''}${wa?`<a class="wa" href="${wa}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="#25D366" d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5.05-1.6A9.9 9.9 0 1 0 12.04 2zm5.8 14.1c-.25.7-1.43 1.3-1.98 1.35-.5.05-1.13.07-1.8-.12-.42-.13-.95-.31-1.64-.6-2.9-1.25-4.8-4.17-4.94-4.37-.14-.2-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.3.58-.37.78-.37h.56c.18 0 .42-.07.65.5l.9 2.2c.07.15.1.3.02.48-.08.17-.12.28-.25.43l-.37.43c-.12.13-.25.27-.1.53.15.25.65 1.07 1.4 1.73.96.86 1.78 1.13 2.03 1.25.25.13.4.1.55-.07.15-.18.64-.75.8-1 .17-.27.34-.22.57-.13l1.82.86c.25.12.4.18.47.28.06.1.06.6-.19 1.3z"/></svg>Whatsapp</a>`:''}</div>`:'';
  const menu=isOwner()?`<button type="button" class="oc-more" data-mo="${i}" aria-label="Menu owner" aria-haspopup="true">⋯</button>${ocMenu===o.t?`<div class="oc-menu" role="menu"><button type="button" data-oe="${i}">✏️ Edit pesanan</button>${o.dn?`<button type="button" data-ou="${i}">↩️ Batalkan selesai</button>`:''}<button type="button" class="dg" data-od="${i}">\u{1F5D1}️ Hapus nota</button></div>`:''}`:'';
- return `<article class="oc ${o.dn?'rd':'rp'}${P.pt?' pt':''}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b>${P.pt?'<span class="oc-chip pt">\u{1F3E2} Partner</span>':''}<span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span><button type="button" class="oc-ph cp" data-cp="${esc(o.phone)}" title="Ketuk untuk menyalin nomor">\u{1F4DE} ${esc(o.phone)}</button>`:''}</div>${w?`<b class="oc-total">${rp(o.total)}</b>`:`<span class="oc-total pre"><b>${rp(P.p)} / ${P.u}</b><small>harga paket, belum final</small><small class="wj">wajib isi timbangan</small></span>`}</div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${!o.dn&&hasEst(o)||(P.pt&&!o.dn)?'<button type="button" class="oc-chip es" data-es="'+i+'">\u23F1 '+(hasEst(o)?'Ubah':'Atur')+' estimasi antar</button>':''}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${reqOf(o)?'<span class="oc-chip pend">\u23F3 Menunggu izin owner</span>':''}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(payLbl(o))+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb'+(isOwner()?'':' ch')+'" '+(isOwner()?'':'role="button" tabindex="0" data-lc="'+i+'" ')+'title="Lunas'+(o.pay?' · '+esc(payLbl(o)):'')+(isOwner()?'':' · ketuk untuk minta ubah')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w&&!needPay(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
+ return `<article class="oc ${o.dn?'rd':'rp'}${P.pt?' pt':''}" data-ct="${o.t}"><span class="sn" title="Pesanan ke-${n} dari ${tot}">${n}</span><div class="oc-top"><b class="oc-no">${o.no}</b>${P.pt?'<span class="oc-chip pt">\u{1F3E2} Partner</span>':''}${custChips(o)}<span>${fd(o.t).replace(/ \d{4}/,'')}</span>${o.pu?'<span>· Pickup <b class="pv">'+o.pu+'</b></span>':''}</div>${menu}<div class="oc-main"><div class="oc-nm"><b class="oc-name">${esc(o.name)}</b>${o.phone?`<span class="oc-sep">\u00b7</span><button type="button" class="oc-ph cp" data-cp="${esc(o.phone)}" title="Ketuk untuk menyalin nomor">\u{1F4DE} ${esc(o.phone)}</button>`:''}</div>${w?`<b class="oc-total">${rp(o.total)}</b>`:`<span class="oc-total pre"><b>${rp(P.p)} / ${P.u}</b><small>harga paket, belum final</small><small class="wj">wajib isi timbangan</small></span>`}</div><div class="oc-sub">${sub}</div><div class="oc-st">${est}${!o.dn&&hasEst(o)||(P.pt&&!o.dn)?'<button type="button" class="oc-chip es" data-es="'+i+'">\u23F1 '+(hasEst(o)?'Ubah':'Atur')+' estimasi antar</button>':''}${w?'':'<span class="oc-chip red">⚠ Belum ditimbang</span>'}${reqOf(o)?'<span class="oc-chip pend">\u23F3 Menunggu izin owner</span>':''}${o.paid&&o.pay?'<span class="oc-chip ok">Lunas · '+esc(payLbl(o))+'</span>':''}${o.dn?'<span class="oc-chip ok">✓ Terkirim'+(o.dn>o.t+1000?' · '+fd(o.dn).replace(/ \d{4}/,''):'')+'</span>':''}</div>${loc}<div class="oc-act"><button data-n="${i}">Nota</button><button data-w="${i}" class="${w?'ok':'no'}">${w?'Timbang ✓':'Timbang'}</button>${o.paid?'<span class="okb'+(isOwner()?'':' ch')+'" '+(isOwner()?'':'role="button" tabindex="0" data-lc="'+i+'" ')+'title="Lunas'+(o.pay?' · '+esc(payLbl(o)):'')+(isOwner()?'':' · ketuk untuk minta ubah')+'">Lunas ✓</span>':`<button data-l="${i}" class="${w?'':'lk'}">Lunasi</button>`}${o.dn?'':`<button class="bigdn${w&&!needPay(o)?'':' lk'}" data-d="${i}">Selesai</button>`}</div>${ocDetail(o,i)}</article>`;
 };
 const clean=o=>({bags:o.bags||0,sp:o.sp||null,cn:o.cn||'',pa:o.pa||0,wt:o.wt?1:0,ds:o.ds||0,map:o.map||'',prop:o.prop||'',room:o.room||'',cl:o.cl||0,tr:o.tr||0,src:o.src||'',t:o.t,no:o.no,name:o.name,phone:o.phone,pk:o.pk,qty:o.qty,price:o.price,pay:o.pay,paid:o.paid,note:o.note,loc:o.loc||'',pu:o.pu||'',rd:o.rd||'',pd:o.pd||'',km:o.km||0});
 function setSt(off){
@@ -1736,6 +1778,7 @@ function pgUi(total,pages){
  e.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{pgn=+b.dataset.pg;render();$('sq').scrollIntoView({block:'start',behavior:'smooth'})});
 }
 function render(){
+ custBuild(); // hitung penanda pelanggan lama / multi-paket untuk kartu pesanan
  $('xl').style.display=isOwner()?'':'none';
  const seqMap=new Map(orders.slice().sort((a,b)=>a.t-b.t).map((x,k)=>[x.t,k+1]));
  const seqOf=o=>seqMap.get(o.t)||0;
@@ -1891,7 +1934,7 @@ $('xl').onclick=()=>{
 // Kalau ada yang baru dan kasir sedang tidak mengisi form, halaman dimuat ulang sendiri.
 // Kalau form sedang terisi, muncul bilah "Muat ulang sekarang" (tidak ada data yang hilang).
 // Setiap file diperbarui, angka BUILD di bawah ikut diganti.
-const BUILD='20261207-214738';
+const BUILD='20261208-014802';
 (function(){
  let newer=false,lastAct=Date.now(),lastChk=0;
  ['pointerdown','keydown','input','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
